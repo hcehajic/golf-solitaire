@@ -52,13 +52,14 @@ header{position:relative;z-index:2;width:100%;max-width:760px;margin:0 auto;disp
 @keyframes shake{25%{transform:translateX(-.06em)}75%{transform:translateX(.06em)}}
 .card.reveal{animation:reveal .35s ease-out}
 @keyframes reveal{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}
-#bar{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 8px 12px;background:linear-gradient(0deg,rgba(30,15,50,.55),rgba(30,15,50,0))}
+#bar{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:12px;padding:10px 8px 14px;background:linear-gradient(0deg,rgba(30,15,50,.55),rgba(30,15,50,0))}
 .slot{position:relative;width:1em;height:1.4em;flex:none}
-.slot.empty{outline:.03em dashed rgba(255,255,255,.6);border-radius:.1em;background:rgba(255,255,255,.12)}
+.slot.empty{outline:.03em dashed rgba(255,255,255,.6);outline-offset:-.03em;border-radius:.1em;background:rgba(255,255,255,.12)}
 #stock{cursor:pointer}
 #stock .card,#waste .card,#bonus .card{left:0;top:0}
-#bonus{animation:bonusIn .4s ease-out}
-#bonus::after{content:"BONUS";position:absolute;left:0;right:0;top:-1.35em;text-align:center;font-size:.16em;font-weight:900;letter-spacing:.08em;color:var(--gold);text-shadow:0 1px 3px #000}
+#bonus.open{animation:bonusIn .4s ease-out;border-radius:.1em;box-shadow:0 0 0 .04em var(--gold),0 0 .22em .04em rgba(255,201,74,.85)}
+#bonus .blabel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.17em;font-weight:900;letter-spacing:.06em;line-height:1.35;color:rgba(255,255,255,.75);text-align:center}
+#bonus .blabel b{font-size:1.5em;color:var(--gold)}
 @keyframes bonusIn{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
 #stockn{position:absolute;bottom:0;right:0;transform:translate(35%,35%);font-size:.2em;background:#fff;color:#222;border-radius:999px;min-width:1.6em;padding:.15em .35em;text-align:center;font-weight:800;box-shadow:0 1px 3px rgba(0,0,0,.4);z-index:5}
 #stock.hint .card:last-of-type{box-shadow:0 0 0 .04em var(--gold),0 0 .2em .03em rgba(255,201,74,.9)}
@@ -88,12 +89,19 @@ header{position:relative;z-index:2;width:100%;max-width:760px;margin:0 auto;disp
 .panel li{margin:5px 0}
 .newbest{color:#d06a00;font-weight:800}
 #play{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
-@media (orientation:landscape) and (max-height:560px){
-  header{padding:2px 8px}
-  .iconbtn{width:32px;height:32px}
-  .stat b{font-size:.95rem}.stat span{font-size:.55rem}
-  #bar{padding:2px 8px 4px}
+header .hl,header .hr{display:contents}
+/* Phone held sideways: everything lives in one strip at the bottom, the whole screen above is for cards */
+@media (orientation:landscape) and (max-height:540px){
+  header{position:fixed;z-index:3;max-width:none;margin:0;padding:0 12px;pointer-events:none;
+    left:env(safe-area-inset-left);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);height:var(--barh,72px)}
+  header .hl,header .hr{display:flex;align-items:center;gap:12px;pointer-events:auto}
+  .iconbtn{width:36px;height:36px}
+  .stat{min-width:44px}
+  #bar{padding:0 8px;min-height:var(--barh,72px);background:linear-gradient(0deg,rgba(30,15,50,.7),rgba(30,15,50,.35))}
+  .combo{width:56px;height:56px}
+  .sun{top:34%}
 }
+@media (orientation:landscape) and (max-height:540px) and (max-width:740px){#bestBox{display:none}header{padding:0 6px}header .hl,header .hr{gap:6px}#bar{gap:8px}}
 @media (max-width:400px){header{gap:4px;padding:8px 6px}.stat{min-width:0}.stat b{font-size:1.05rem}.badge{padding:3px 8px;font-size:.8rem}.iconbtn{width:36px;height:36px}}
 @media (prefers-reduced-motion:reduce){.card.reveal,.pop{animation:none!important}}
 </style>
@@ -115,12 +123,16 @@ header{position:relative;z-index:2;width:100%;max-width:760px;margin:0 auto;disp
 </div>
 
 <header>
-  <button class="iconbtn" id="btnHelp" aria-label="Pravila">?</button>
-  <div class="badge">Nivo <span id="lvl">1</span>/10</div>
-  <div class="stat"><b id="score">0</b><span>Bodovi</span></div>
-  <div class="stat" id="timerBox"><b id="timer">3:00</b><span>Vrijeme</span></div>
-  <div class="stat"><b id="best">0</b><span>Rekord</span></div>
-  <button class="iconbtn" id="btnSettings" aria-label="Postavke">⚙︎</button>
+  <div class="hl">
+    <button class="iconbtn" id="btnHelp" aria-label="Pravila">?</button>
+    <div class="badge">Nivo <span id="lvl">1</span>/10</div>
+    <div class="stat"><b id="score">0</b><span>Bodovi</span></div>
+  </div>
+  <div class="hr">
+    <div class="stat" id="timerBox"><b id="timer">3:00</b><span>Vrijeme</span></div>
+    <div class="stat" id="bestBox"><b id="best">0</b><span>Rekord</span></div>
+    <button class="iconbtn" id="btnSettings" aria-label="Postavke">⚙︎</button>
+  </div>
 </header>
 
 <div id="play">
@@ -130,7 +142,7 @@ header{position:relative;z-index:2;width:100%;max-width:760px;margin:0 auto;disp
   <button class="bbtn" id="btnUndo" aria-label="Vrati potez">↶</button>
   <div class="slot" id="stock" aria-label="Špil"><span id="stockn"></span></div>
   <div class="slot empty" id="waste" aria-label="Otvorena karta"></div>
-  <div class="slot bonus" id="bonus" aria-label="Bonus karta" hidden></div>
+  <div class="slot empty" id="bonus" aria-label="Bonus karta"></div>
   <div class="combo" id="combo" aria-label="Combo">
     <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="rgba(20,10,40,.45)" stroke="rgba(255,255,255,.25)" stroke-width="6"/><circle id="comboRing" cx="32" cy="32" r="27" fill="none" stroke="#ffc94a" stroke-width="6" stroke-linecap="round" stroke-dasharray="169.6" stroke-dashoffset="169.6" style="transition:stroke-dashoffset .25s"/></svg>
     <div><b id="comboN">0</b><span>COMBO</span></div>
@@ -164,13 +176,14 @@ header{position:relative;z-index:2;width:100%;max-width:760px;margin:0 auto;disp
   <h2>Pravila</h2>
   <ul>
     <li>Karte su složene u različite oblike. Igrati možeš samo <b>otvorene</b> karte, one koje ništa ne pokriva. Kad skineš kartu, okreću se karte ispod nje.</li>
-    <li>Klikni otvorenu kartu koja je <b>za jedan veća ili manja</b> od karte dolje. Boja i znak nisu bitni. K i A se nastavljaju u oba smjera (na K ide A, na A ide K). Prvu kartu nivoa možeš uzeti bilo koju.</li>
-    <li><b>Bonus karta:</b> kad combo dođe do 5, iz špila se otvori još jedna karta dole, pa imaš dvije karte na koje možeš igrati. Kad okreneš špil i combo se prekine, bonus karta nestaje.</li>
+    <li>Klikni otvorenu kartu koja je <b>za jedan veća ili manja</b> od karte dolje. Boja i znak nisu bitni. K i A se nastavljaju u oba smjera (na K ide A, na A ide K).</li>
+    <li><b>Bonus karta:</b> kad combo dođe do 5, iz špila se otvori još jedna karta na polju BONUS, pa imaš dvije karte na koje možeš igrati. Kad okreneš špil i combo se prekine, bonus karta nestaje.</li>
     <li>Kad nemaš poteza, klikni špil da okreneš novu kartu. To prekida combo.</li>
     <li><b>Bodovi:</b> svaka karta vrijedi 100 × combo (100, 200, 300…).</li>
     <li><b>Očišćen nivo:</b> 1000 + 200 za svaku kartu ostalu u špilu + 10 za svaku preostalu sekundu. Ima 10 nivoa, svaki s drugačijim rasporedom.</li>
     <li>Igra završava kad se špil potroši bez poteza ili kad istekne vrijeme.</li>
   </ul>
+  <p style="font-size:.75rem;opacity:.5">Verzija 2.0</p>
   <div class="acts"><button class="btn" id="btnCloseHelp">Jasno</button></div>
 </div></div>
 
@@ -199,46 +212,48 @@ const invRows = sizes => { const a = rows(sizes), top = sizes.length-1; return a
 const wall = (nr, nc) => { const a=[]; for(let r=0;r<nr;r++) for(let i=0;i<nc-(r%2);i++) a.push({x:(r%2)*0.5+i, y:r*ROW, z:r}); return a; };
 const cols = (nc, nr) => { const a=[]; for(let c=0;c<nc;c++) for(let r=0;r<nr;r++) a.push({x:c*1.1, y:r*0.42, z:r}); return a; };
 const pairs = n => { const a=[]; for(let i=0;i<n;i++){ a.push({x:i*1.15, y:0, z:0}, {x:i*1.15, y:0.45, z:1}); } return a; };
-const bbox = s => ({w:Math.max(...s.map(c=>c.x))+1, h:Math.max(...s.map(c=>c.y))+R});
-const at = (s, dx, dy) => s.map(c => ({...c, x:c.x+dx, y:c.y+dy}));
-// Place shapes in rows, each row centred
-function compose(rowsOfShapes){
-  const out = []; let y = 0;
-  const widths = rowsOfShapes.map(r => r.reduce((w,s)=>w+bbox(s).w,0) + GAP*(r.length-1));
-  const W = Math.max(...widths);
-  rowsOfShapes.forEach((r, k) => {
-    let x = (W - widths[k]) / 2, h = 0;
-    r.forEach(s => { const b = bbox(s); out.push(...at(s, x, y)); x += b.w + GAP; h = Math.max(h, b.h); });
-    y += h + GAP;
-  });
-  return out;
+// Tilted piles: only the top card of each pile is open
+const TILT = [-13, 9, -6, 14, -10];
+const stacks = (k, n) => { const a=[]; for(let i=0;i<k;i++) for(let j=0;j<n;j++) a.push({x:i*1.3+j*0.04, y:-j*0.05, z:j, rot:TILT[(i*2+j)%5]}); return a; };
+// X shape: a card in the middle holds down four arms
+const cross = () => { const a=[{x:0, y:0, z:2}];
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sy]) => { const rot = sx*sy*-45;
+    a.push({x:sx*0.72, y:sy*0.72, z:1, rot}, {x:sx*1.2, y:sy*1.2, z:0, rot}); });
+  return a; };
+const ext = c => { const t = (c.rot||0)*Math.PI/180, co = Math.abs(Math.cos(t)), si = Math.abs(Math.sin(t));
+  const hw = (co + si*R)/2, hh = (si + co*R)/2, cx = c.x+0.5, cy = c.y+R/2; return [cx-hw, cy-hh, cx+hw, cy+hh]; };
+// Shift a shape so its (rotated) cards start at 0,0 and measure it
+function norm(s){
+  const e = s.map(ext), x0 = Math.min(...e.map(v=>v[0])), y0 = Math.min(...e.map(v=>v[1]));
+  s.forEach(c => { c.x -= x0; c.y -= y0; });
+  return {w:Math.max(...e.map(v=>v[2]))-x0, h:Math.max(...e.map(v=>v[3]))-y0};
 }
 const SMALL = [() => peak(4), () => invPeak(4), () => peak(3), () => invPeak(3), () => rows([1,2,3,2,1]), () => invRows([3,2,1]),
-               () => wall(3,4), () => cols(3,3), () => cols(4,3), () => rows([2,3,2]), () => invRows([4,3]), () => pairs(4), () => rows([3,4,3])];
+               () => wall(3,4), () => cols(3,3), () => cols(4,3), () => rows([2,3,2]), () => invRows([4,3]), () => pairs(4), () => rows([3,4,3]),
+               () => cross(), () => stacks(3,3), () => stacks(4,2), () => cross()];
 const BIG = [
-  () => peak(7), () => peak(8), () => invPeak(7), () => wall(4,8), () => wall(5,7), () => cols(7,5),
-  () => rows([1,2,3,4,5,4,3,2,1]), () => invRows([7,6,5,4,3,2]),
-  () => rows([2,4,6,8,6,4]), () => rows([8,7,6,5])
+  () => peak(7), () => invPeak(7), () => wall(4,8), () => wall(5,7), () => cols(7,5),
+  () => invRows([7,6,5,4,3,2]), () => rows([2,4,6,8,6,4]), () => rows([8,7,6,5])
 ];
+// A level is a list of separate piles. How they sit on the screen is decided by arrange(), so it fits any screen shape.
 const HAND = [
-  () => compose([[invPeak(4)], [peak(4), peak(4)]]),           // like the photo
-  () => compose([[peak(4), peak(4)], [peak(4)]]),
-  () => compose([[rows([1,2,3,4,3,2,1]), rows([1,2,3,4,3,2,1])]]),
-  () => compose([[peak(4)], [invPeak(4), invPeak(4)]]),
-  () => compose([[peak(5)], [invPeak(5)]]),
-  () => compose([[invPeak(4), invPeak(4)], [invPeak(4)]]),
-  () => compose([[peak(3), peak(3), peak(3)], [wall(2,6)]]),
-  () => compose([[cols(3,4), cols(3,4)], [rows([4,3])]])
+  () => [invPeak(4), peak(4), peak(4)],                        // like the photo
+  () => [peak(4), peak(4), peak(4)],
+  () => [rows([1,2,3,4,3,2,1]), rows([1,2,3,4,3,2,1])],
+  () => [peak(4), invPeak(4), invPeak(4)],
+  () => [peak(5), invPeak(5)],
+  () => [invPeak(4), invPeak(4), invPeak(4)],
+  () => [cross(), stacks(5,4)],
+  () => [stacks(3,3), cross(), stacks(3,3)],
+  () => [peak(4), cross(), peak(4)],
+  () => [peak(3), peak(3), peak(3), wall(2,6)],
+  () => [cols(3,4), rows([4,3]), cols(3,4)]
 ];
 function generate(){
-  for (let tries = 0; tries < 200; tries++){
-    const f = rnd(3);
-    let L;
-    if (f === 0) L = compose([[pick(SMALL)(), pick(SMALL)()], [pick(SMALL)()]]);
-    else if (f === 1) L = compose([[pick(SMALL)()], [pick(SMALL)(), pick(SMALL)()]]);
-    else if (f === 2) L = compose([[pick(SMALL)(), pick(SMALL)()], [pick(SMALL)(), pick(SMALL)()]]);
-    const b = bbox(L);
-    if (L.length >= 26 && L.length <= 36 && b.w <= 9.5 && b.h <= 9) return L;
+  for (let tries = 0; tries < 300; tries++){
+    const L = Array.from({length: 3 + rnd(2)}, () => pick(SMALL)());
+    const n = L.reduce((a,s) => a + s.length, 0);
+    if (n >= 26 && n <= 36) return L;
   }
   return HAND[0]();
 }
@@ -246,8 +261,40 @@ function layoutFor(level){
   if (level === 1) return HAND[0]();
   const r = rnd(10);
   if (r < 4) return generate();
-  if (r < 7) return pick(HAND)();
-  const L = pick(BIG)(); return L.length <= 36 ? L : generate();
+  if (r < 8) return pick(HAND)();
+  return [pick(BIG)()];
+}
+const PARTS = {};
+function partitions(n){
+  if (PARTS[n]) return PARTS[n];
+  const out = []; (function rec(left, acc){ if (!left) return out.push(acc); for (let k=1;k<=left;k++) rec(left-k, acc.concat(k)); })(n, []);
+  return PARTS[n] = out;
+}
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+// Put the piles in rows so the cards come out as big as the board allows, then spread them out a little.
+function arrange(W, H){
+  const B = S.boxes;
+  let bestA = null;
+  for (const p of partitions(B.length)){
+    let i = 0, w = 0, h = GAP*(p.length-1);
+    const rws = p.map(k => { const sh = B.slice(i, i+k), from = i; i += k;
+      const sw = sh.reduce((a,b)=>a+b.w,0), rh = Math.max(...sh.map(b=>b.h));
+      w = Math.max(w, sw + GAP*(k-1)); h += rh; return {k, from, sw, rh}; });
+    const u = Math.min(W/w, H/h);
+    if (!bestA || u > bestA.u*1.02) bestA = {u, rws};
+  }
+  const unit = clamp(bestA.u, 16, 112), rws = bestA.rws, Wc = W/unit, Hc = H/unit;
+  const sumH = rws.reduce((a,r)=>a+r.rh,0);
+  const vgap = rws.length > 1 ? clamp((Hc - sumH)/(rws.length+1), GAP, 0.7) : 0;
+  rws.forEach(r => { r.gap = r.k > 1 ? clamp((Wc - r.sw)/(r.k+1), GAP, 1.1) : 0; r.w = r.sw + r.gap*(r.k-1); });
+  const LW = Math.max(...rws.map(r=>r.w)), off = [];
+  let y = 0;
+  rws.forEach(r => { let x = (LW - r.w)/2;
+    for (let g = r.from; g < r.from + r.k; g++){ off[g] = {x, y: y + (r.rh - B[g].h)/2}; x += B[g].w + r.gap; }
+    y += r.rh + vgap; });
+  S.table.forEach(t => { t.x = t.lx + off[t.g].x; t.y = t.ly + off[t.g].y; });
+  S.w = LW; S.h = y - vgap;
+  return unit;
 }
 
 let S, timerId = null, history = [], faceUpSeen = new Set();
@@ -255,17 +302,18 @@ let S, timerId = null, history = [], faceUpSeen = new Set();
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const r=rnd(i+1); [a[i],a[r]]=[a[r],a[i]]; } return a; }
 function newDeck(){ const d=[]; SUITS.forEach(([s,red])=>{ for(let r=1;r<=13;r++) d.push({r,s,red}); }); return shuffle(d); }
 
-function startLevel(level, score){
+function startLevel(level, score, forced){
   const deck = newDeck();
-  const spots = layoutFor(level);
-  const minX = Math.min(...spots.map(p=>p.x)), minY = Math.min(...spots.map(p=>p.y));
-  const table = spots.map(p => ({x:p.x-minX, y:p.y-minY, z:p.z, card:deck.pop(), gone:false, cover:[]}));
+  const shapes = forced || layoutFor(level);
+  const table = [];
+  const boxes = shapes.map(norm);
+  shapes.forEach((sh, g) => sh.forEach(p => table.push({g, lx:p.x, ly:p.y, x:0, y:0, z:p.z, rot:p.rot||0, card:deck.pop(), gone:false, cover:[]})));
   table.forEach(a => table.forEach((b,j) => {
-    if (b.z > a.z && Math.abs(a.x-b.x) < 0.999 && Math.abs(a.y-b.y) < R-0.001) a.cover.push(j);
+    if (b.g === a.g && b.z > a.z && Math.abs(a.lx-b.lx) < 0.999 && Math.abs(a.ly-b.ly) < R-0.001) a.cover.push(j);
   }));
-  const b = bbox(table);
-  S = {level, table, stock:deck, waste:[], score, levelStart:score, combo:0, maxCombo:0,
-       time:opts.time, timeLimit:opts.time, bonus:[], bonusOpen:false, undo:opts.undo, over:false, started:false, w:b.w, h:b.h};
+  // every level starts with one open card
+  S = {level, table, boxes, stock:deck, waste:[deck.pop()], score, levelStart:score, combo:0, maxCombo:0,
+       time:opts.time, timeLimit:opts.time, bonus:[], bonusOpen:false, undo:opts.undo, over:false, started:false, w:1, h:1};
   history = []; faceUpSeen = new Set();
   stopTimer();
   $('ovEnd').classList.remove('on');
@@ -374,20 +422,17 @@ function endLevel(won, reason){
 // ---- Rendering ----
 function layoutSize(){
   if (!S) return;
-  const hdr = document.querySelector('header').offsetHeight;
   const vw = window.innerWidth, vh = window.innerHeight;
-  const minB = vh < 560 ? 42 : 54, pad = vh < 560 ? 10 : 24;
-  let bw = 70, unit = 60;
-  for (let k=0;k<3;k++){
-    const barH = bw*R + pad;
-    unit = Math.max(20, Math.min((vw - 16) / S.w, (vh - hdr - barH - 12) / S.h, 120));
-    bw = Math.max(minB, Math.min(unit*1.05, 96));
-  }
+  const strip = vw > vh && vh <= 540;
+  const bw = strip ? clamp(vh*0.15, 40, 58) : clamp(Math.min(vw*0.17, vh*0.1), 46, 88);
+  ['stock','waste','bonus'].forEach(id => $(id).style.fontSize = bw+'px');
+  document.documentElement.style.setProperty('--barh', Math.round(bw*R + 14)+'px');
+  const r = $('board').getBoundingClientRect();
+  const unit = arrange(r.width - 16, r.height - (strip ? 14 : 24));
   const L = $('layout');
   L.style.fontSize = unit+'px';
   L.style.width = S.w+'em'; L.style.height = S.h+'em';
   L.style.transform = 'translate(-50%,-50%)';
-  $('stock').style.fontSize = bw+'px'; $('waste').style.fontSize = bw+'px'; $('bonus').style.fontSize = bw+'px';
 }
 function faceEl(c){
   const e = document.createElement('div');
@@ -405,7 +450,7 @@ function render(initial){
   order.forEach(i => {
     const t = S.table[i], free = isFree(i);
     const e = free ? faceEl(t.card) : backEl();
-    e.style.left = t.x+'em'; e.style.top = t.y+'em'; e.style.zIndex = t.z+2;
+    e.style.left = t.x+'em'; e.style.top = t.y+'em'; e.style.zIndex = t.z+2; if (t.rot) e.style.rotate = t.rot+'deg';
     if (free){
       if (!faceUpSeen.has(i)){ faceUpSeen.add(i); if (!initial) e.classList.add('reveal'); }
       if (hints && canPlay(t.card)) e.classList.add('play');
@@ -423,8 +468,10 @@ function render(initial){
   w.classList.toggle('empty', !S.waste.length);
   if (S.waste.length > 1) w.appendChild(faceEl(S.waste[S.waste.length-2]));
   if (S.waste.length){ const te = faceEl(S.waste[S.waste.length-1]); te.id = 'wastetop'; te.style.cursor = 'default'; w.appendChild(te); }
-  const bz = $('bonus'); bz.textContent = ''; bz.hidden = !S.bonusOpen;
-  if (S.bonusOpen){
+  const bz = $('bonus'); bz.textContent = '';
+  bz.classList.toggle('empty', !S.bonusOpen); bz.classList.toggle('open', S.bonusOpen);
+  if (!S.bonusOpen) bz.innerHTML = '<span class="blabel">BONUS<b>×' + BONUS_AT + '</b></span>';
+  else {
     if (S.bonus.length > 1) bz.appendChild(faceEl(S.bonus[S.bonus.length-2]));
     const be = faceEl(top(S.bonus)); be.id = 'bonustop'; be.style.cursor = 'default'; bz.appendChild(be);
   }
@@ -480,7 +527,10 @@ function saveOpts(){
 $('btnCloseSettings').addEventListener('click', () => { saveOpts(); if (!S.started) startLevel(S.level, S.levelStart); else render(); });
 $('btnRestart').addEventListener('click', () => { saveOpts(); newGame(); });
 $('btnResetBest').addEventListener('click', () => { best = 0; store.set('best', 0); render(); });
-window.addEventListener('resize', layoutSize);
+let rz = 0;
+const relayout = () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { if (S){ layoutSize(); render(); } }); };
+window.addEventListener('resize', relayout);
+window.addEventListener('orientationchange', () => setTimeout(relayout, 250));
 document.addEventListener('keydown', e => {
   if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); draw(); }
   else if ((e.key === 'z' && (e.ctrlKey || e.metaKey)) || e.key === 'u') undo();
@@ -505,7 +555,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:'){
   }).catch(() => {}));
 }
 
-window.__golf = { get S(){ return S; }, startLevel, LAYOUTS:{HAND, BIG, generate} };
+window.__golf = { get S(){ return S; }, startLevel, startLevelWith: sh => startLevel(S.level, S.levelStart, sh), play, isFree, render, layoutSize, LAYOUTS:{HAND, BIG, SMALL, generate} };
 newGame();
 })();
 </script>
