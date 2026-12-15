@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Golf Solitaire</title>
+<meta name="theme-color" content="#0f5132">
+<meta name="description" content="Golf solitaire: skidaj karte za jedan veće ili manje od otvorene karte.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{
+  --felt:#0f5132; --felt2:#0a3d26; --gold:#f5c542; --ink:#1b1b1b; --red:#c62828;
+  --cw:min(12.4vw, 86px, calc((100dvh - 250px) / 3.6));
+  --ch:calc(var(--cw) * 1.4);
+  --off:calc(var(--ch) * 0.34);
+  --r:calc(var(--cw) * 0.1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overscroll-behavior:none}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;
+  background:radial-gradient(ellipse at 50% 30%, #17744a 0%, var(--felt) 45%, var(--felt2) 100%);
+  display:flex;flex-direction:column;align-items:center;user-select:none;-webkit-user-select:none;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+header{width:100%;max-width:720px;display:flex;justify-content:space-between;align-items:center;padding:10px 12px 4px;gap:8px}
+.stat{display:flex;flex-direction:column;align-items:center;min-width:64px}
+.stat b{font-size:1.35rem;font-variant-numeric:tabular-nums}
+.stat span{font-size:.68rem;opacity:.75;text-transform:uppercase;letter-spacing:.06em}
+.stat.timer.low b{color:#ff8a80;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.4}}
+.iconbtn{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:10px;width:40px;height:40px;font-size:1.2rem;cursor:pointer}
+.iconbtn:active{background:rgba(255,255,255,.25)}
+#streakbar{margin-top:auto;height:22px;font-size:.9rem;color:var(--gold);font-weight:700;opacity:0;transition:opacity .2s}
+#streakbar.on{opacity:1}
+#tableau{display:flex;gap:calc(var(--cw) * 0.12);justify-content:center;padding:8px 6px;width:100%}
+.col{position:relative;width:var(--cw);height:calc(var(--ch) + var(--off) * 4)}
+.col:empty::before{content:"";position:absolute;inset:0 0 auto 0;height:var(--ch);border:2px dashed rgba(255,255,255,.18);border-radius:var(--r)}
+.card{
+  position:absolute;left:0;width:var(--cw);height:var(--ch);border-radius:var(--r);
+  background:linear-gradient(160deg,#fff 0%,#f3f1ea 100%);color:var(--ink);
+  box-shadow:0 1px 2px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.15);
+  font-weight:700;overflow:hidden;
+}
+.card.red{color:var(--red)}
+.card .c{position:absolute;top:calc(var(--cw)*.05);left:calc(var(--cw)*.08);line-height:1;font-size:calc(var(--cw)*.3);display:flex;flex-direction:row;align-items:baseline;gap:1px;letter-spacing:-.04em}
+.card .c i{font-style:normal;font-size:calc(var(--cw)*.24)}
+.card .m{position:absolute;right:calc(var(--cw)*.08);bottom:calc(var(--cw)*.06);font-size:calc(var(--cw)*.5);line-height:1}
+.card.top{cursor:pointer}
+.card.play{box-shadow:0 0 0 3px var(--gold),0 2px 8px rgba(0,0,0,.4)}
+.card.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.back{background:repeating-linear-gradient(45deg,#1e4fa3 0 6px,#2a63c4 6px 12px);border:3px solid #fff}
+#bottom{margin-bottom:auto;display:flex;align-items:center;justify-content:center;gap:calc(var(--cw)*.6);padding:24px 0 30px;width:100%}
+.slot{position:relative;width:var(--cw);height:var(--ch)}
+#stock{cursor:pointer}
+#stock .card{transition:transform .1s}
+#stock:active .card{transform:translateY(2px)}
+#stock.empty::before{content:"";position:absolute;inset:0;border:2px dashed rgba(255,255,255,.25);border-radius:var(--r)}
+#stockcount{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:.8rem;opacity:.85}
+#stock.hintdraw .card:last-child{box-shadow:0 0 0 3px var(--gold)}
+.fly{position:fixed;z-index:50;pointer-events:none;transition:transform .28s cubic-bezier(.2,.7,.3,1)}
+.pop{position:fixed;z-index:60;pointer-events:none;color:var(--gold);font-weight:800;font-size:1.2rem;text-shadow:0 1px 3px #000;animation:pop .8s forwards}
+@keyframes pop{to{transform:translateY(-40px);opacity:0}}
+.bar{display:flex;gap:8px;justify-content:center;padding-bottom:10px}
+.btn{background:var(--gold);color:#222;border:0;border-radius:12px;padding:10px 18px;font-weight:700;font-size:1rem;cursor:pointer}
+.btn.ghost{background:rgba(255,255,255,.14);color:#fff}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
+.overlay.on{display:flex}
+.panel{background:#fff;color:#222;border-radius:16px;padding:20px;max-width:380px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.panel h2{margin:0 0 10px}
+.panel p{margin:6px 0;line-height:1.4}
+.panel .row{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #eee}
+.panel .row b{font-variant-numeric:tabular-nums}
+.panel label{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #eee;gap:10px}
+.panel input[type=checkbox]{width:22px;height:22px}
+.panel select{font-size:1rem;padding:4px}
+.panel .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.panel .btn.ghost{background:#eee;color:#222}
+.panel ul{padding-left:18px;margin:6px 0}
+.panel li{margin:4px 0}
+.newbest{color:#c77d00;font-weight:800}
+</style>
+</head>
+<body>
+<header>
+  <button class="iconbtn" id="btnHelp" aria-label="Pravila">?</button>
+  <div class="stat"><b id="score">0</b><span>Bodovi</span></div>
+  <div class="stat timer" id="timerBox"><b id="timer">3:00</b><span>Vrijeme</span></div>
+  <div class="stat"><b id="best">0</b><span>Rekord</span></div>
+  <button class="iconbtn" id="btnSettings" aria-label="Postavke">⚙︎</button>
+</header>
+<div id="streakbar">Niz ×<span id="streak">0</span></div>
+<main id="tableau"></main>
+<section id="bottom">
+  <div class="slot" id="stock" aria-label="Špil"><div id="stockcount"></div></div>
+  <div class="slot" id="waste" aria-label="Otvorena karta"></div>
+</section>
+<div class="bar">
+  <button class="btn ghost" id="btnUndo">↶ Vrati</button>
+  <button class="btn" id="btnNew">Nova igra</button>
+  <button class="btn ghost" id="btnInstall" hidden>Instaliraj</button>
+</div>
+
+<div class="overlay" id="ovEnd"><div class="panel">
+  <h2 id="endTitle">Kraj igre</h2>
+  <div id="endRows"></div>
+  <p id="endBest"></p>
+  <div class="acts"><button class="btn" id="btnAgain">Igraj ponovo</button></div>
+</div></div>
+
+<div class="overlay" id="ovSettings"><div class="panel">
+  <h2>Postavke</h2>
+  <label>Igra protiv vremena
+    <select id="optTime"><option value="0">Bez tajmera</option><option value="120">2 min</option><option value="180">3 min</option><option value="300">5 min</option></select></label>
+  <label>K i A se nastavljaju (K↔A)<input type="checkbox" id="optWrap"></label>
+  <label>Označi moguće poteze<input type="checkbox" id="optHints"></label>
+  <label>Dozvoli vraćanje poteza<input type="checkbox" id="optUndo"></label>
+  <p style="font-size:.85rem;opacity:.7">Promjene važe od sljedeće igre (osim oznaka poteza).</p>
+  <div class="acts"><button class="btn ghost" id="btnResetBest">Obriši rekord</button><button class="btn" id="btnCloseSettings">Gotovo</button></div>
+</div></div>
+
+<div class="overlay" id="ovHelp"><div class="panel">
+  <h2>Pravila</h2>
+  <ul>
+    <li>Na stolu je 7 kolona po 5 karata. Dolje je špil i otvorena karta.</li>
+    <li>Klikni kartu sa vrha kolone koja je <b>za jedan veća ili manja</b> od otvorene karte. Boja i znak nisu bitni.</li>
+    <li>Kad nemaš poteza, klikni špil da okreneš novu kartu. To prekida niz.</li>
+    <li><b>Bodovi:</b> svaka karta u nizu vrijedi više (1. = 10, 2. = 20, 3. = 30…).</li>
+    <li><b>Bonus</b> za očišćen sto: 500 + 100 za svaku kartu ostalu u špilu + 5 za svaku preostalu sekundu.</li>
+    <li>Igra završava kad očistiš sto, kad se špil potroši bez poteza ili kad istekne vrijeme.</li>
+  </ul>
+  <div class="acts"><button class="btn" id="btnCloseHelp">Jasno</button></div>
+</div></div>
+
+<script>
+(() => {
+'use strict';
+const SUITS = [['♠',0],['♥',1],['♦',1],['♣',0]];
+const LABEL = [null,'A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('golf.'+k); return v === null ? d : JSON.parse(v); }catch{ return d; } },
+  set(k, v){ try{ localStorage.setItem('golf.'+k, JSON.stringify(v)); }catch{} }
+};
+const opts = Object.assign({time:180, wrap:false, hints:true, undo:true}, store.get('opts', {}));
+let best = store.get('best', 0);
+let S, timerId = null, history = [];
+
+function shuffle(a){
+  for (let i = a.length - 1; i > 0; i--){
+    const r = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1);
+    [a[i], a[r]] = [a[r], a[i]];
+  }
+  return a;
+}
+function newDeck(){
+  const d = [];
+  SUITS.forEach(([s, red]) => { for (let r = 1; r <= 13; r++) d.push({r, s, red, id: s + r}); });
+  return shuffle(d);
+}
+function newGame(){
+  const d = newDeck();
+  S = {
+    cols: Array.from({length:7}, () => d.splice(0, 5)),
+    waste: [d.pop()], stock: d,
+    score: 0, streak: 0, maxStreak: 0, cleared: 0,
+    time: opts.time, timeLimit: opts.time, wrap: opts.wrap, undo: opts.undo,
+    over: false, started: false
+  };
+  history = [];
+  stopTimer();
+  $('ovEnd').classList.remove('on');
+  render();
+}
+function canPlay(c){
+  const t = S.waste[S.waste.length - 1];
+  const d = Math.abs(c.r - t.r);
+  return d === 1 || (S.wrap && d === 12);
+}
+function anyMove(){ return S.cols.some(col => col.length && canPlay(col[col.length - 1])); }
+
+function startTimer(){
+  if (S.started) return;
+  S.started = true;
+  if (!S.timeLimit) return;
+  timerId = setInterval(() => {
+    if (document.hidden || S.over) return;
+    S.time--; renderTimer();
+    if (S.time <= 0) endGame(false, 'Isteklo vrijeme');
+  }, 1000);
+}
+function stopTimer(){ clearInterval(timerId); timerId = null; }
+
+function snapshot(){
+  if (!S.undo) return;
+  history.push(JSON.stringify({cols:S.cols, waste:S.waste, stock:S.stock, score:S.score, streak:S.streak, maxStreak:S.maxStreak, cleared:S.cleared}));
+  if (history.length > 200) history.shift();
+}
+function undo(){
+  if (S.over || !history.length) return;
+  Object.assign(S, JSON.parse(history.pop()));
+  render();
+}
+
+function playCol(i, el){
+  if (S.over) return;
+  const col = S.cols[i]; const c = col[col.length - 1];
+  if (!c) return;
+  if (!canPlay(c)){ el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); return; }
+  startTimer(); snapshot();
+  const from = el.getBoundingClientRect();
+  col.pop(); S.waste.push(c);
+  S.streak++; S.maxStreak = Math.max(S.maxStreak, S.streak); S.cleared++;
+  const pts = S.streak * 10; S.score += pts;
+  render(); flyFrom(from); popText('+' + pts, from);
+  if (navigator.vibrate) navigator.vibrate(8);
+  checkEnd();
+}
+function draw(){
+  if (S.over || !S.stock.length) return;
+  startTimer(); snapshot();
+  const from = $('stock').getBoundingClientRect();
+  S.waste.push(S.stock.pop()); S.streak = 0;
+  render(); flyFrom(from);
+  checkEnd();
+}
+function checkEnd(){
+  if (S.cols.every(c => !c.length)) return endGame(true);
+  if (!S.stock.length && !anyMove()) endGame(false, 'Nema više poteza');
+}
+function endGame(won, reason){
+  if (S.over) return;
+  S.over = true; stopTimer();
+  const rows = [['Skinute karte', S.cleared + ' / 35'], ['Najduži niz', S.maxStreak], ['Bodovi za karte', S.score]];
+  if (won){
+    const b1 = 500, b2 = S.stock.length * 100, b3 = S.timeLimit ? S.time * 5 : 0;
+    rows.push(['Bonus: očišćen sto', '+' + b1], ['Bonus: karte u špilu (' + S.stock.length + ')', '+' + b2]);
+    if (S.timeLimit) rows.push(['Bonus: vrijeme (' + S.time + ' s)', '+' + b3]);
+    S.score += b1 + b2 + b3;
+  }
+  rows.push(['Ukupno', S.score]);
+  $('endTitle').textContent = won ? 'Bravo, sto je čist! 🎉' : reason;
+  $('endRows').innerHTML = rows.map(([k, v], i) => `<div class="row"${i === rows.length - 1 ? ' style="font-size:1.15rem"' : ''}><span>${k}</span><b>${v}</b></div>`).join('');
+  let msg = 'Rekord: ' + best;
+  if (S.score > best){ best = S.score; store.set('best', best); msg = '<span class="newbest">Novi rekord!</span>'; }
+  $('endBest').innerHTML = msg;
+  render();
+  setTimeout(() => $('ovEnd').classList.add('on'), won ? 500 : 700);
+}
+
+function cardEl(c){
+  const e = document.createElement('div');
+  e.className = 'card' + (c.red ? ' red' : '');
+  e.innerHTML = `<div class="c">${LABEL[c.r]}<i>${c.s}</i></div><div class="m">${c.s}</div>`;
+  e.setAttribute('aria-label', LABEL[c.r] + c.s);
+  return e;
+}
+function render(){
+  const tab = $('tableau'); tab.textContent = '';
+  S.cols.forEach((col, i) => {
+    const ce = document.createElement('div'); ce.className = 'col';
+    col.forEach((c, j) => {
+      const e = cardEl(c);
+      e.style.top = `calc(var(--off) * ${j})`;
+      if (j === col.length - 1){
+        e.classList.add('top');
+        if (opts.hints && !S.over && canPlay(c)) e.classList.add('play');
+        e.addEventListener('click', () => playCol(i, e));
+      }
+      ce.appendChild(e);
+    });
+    tab.appendChild(ce);
+  });
+  const st = $('stock'); st.querySelectorAll('.card').forEach(n => n.remove());
+  const n = Math.min(S.stock.length, 4);
+  for (let k = 0; k < n; k++){
+    const b = document.createElement('div'); b.className = 'card back';
+    b.style.top = (-k * 2) + 'px'; b.style.left = (k * 2) + 'px';
+    st.insertBefore(b, $('stockcount'));
+  }
+  st.classList.toggle('empty', !S.stock.length);
+  st.classList.toggle('hintdraw', opts.hints && !S.over && S.stock.length > 0 && !anyMove());
+  $('stockcount').textContent = S.stock.length ? S.stock.length : '';
+  const w = $('waste'); w.textContent = '';
+  const top = S.waste[S.waste.length - 1];
+  if (S.waste.length > 1){ const u = cardEl(S.waste[S.waste.length - 2]); w.appendChild(u); }
+  const te = cardEl(top); te.id = 'wastetop'; w.appendChild(te);
+  $('score').textContent = S.score;
+  $('best').textContent = best;
+  $('streak').textContent = S.streak;
+  $('streakbar').classList.toggle('on', S.streak >= 2);
+  $('btnUndo').hidden = !S.undo;
+  $('btnUndo').disabled = !history.length || S.over;
+  $('btnUndo').style.opacity = $('btnUndo').disabled ? .4 : 1;
+  renderTimer();
+}
+function renderTimer(){
+  const tb = $('timerBox');
+  if (!S.timeLimit){ $('timer').textContent = '∞'; tb.classList.remove('low'); return; }
+  const t = Math.max(0, S.time);
+  $('timer').textContent = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+  tb.classList.toggle('low', t <= 20 && !S.over);
+}
+function flyFrom(from){
+  const el = $('wastetop'); if (!el) return;
+  const to = el.getBoundingClientRect();
+  el.style.transition = 'none';
+  el.style.transform = `translate(${from.left - to.left}px, ${from.top - to.top}px)`;
+  el.style.zIndex = 5;
+  void el.offsetWidth;
+  el.style.transition = 'transform .28s cubic-bezier(.2,.7,.3,1)';
+  el.style.transform = '';
+}
+function popText(t, r){
+  const p = document.createElement('div'); p.className = 'pop'; p.textContent = t;
+  p.style.left = (r.left + r.width / 2 - 16) + 'px'; p.style.top = (r.top) + 'px';
+  document.body.appendChild(p); setTimeout(() => p.remove(), 850);
+}
+
+// Controls
+$('stock').addEventListener('click', draw);
+$('btnNew').addEventListener('click', () => {
+  if (S.started && !S.over && !confirmNew()) return;
+  newGame();
+});
+let newArmed = 0;
+function confirmNew(){
+  const now = Date.now();
+  if (now - newArmed < 2500) return true;
+  newArmed = now; const b = $('btnNew'); b.textContent = 'Sigurno?';
+  setTimeout(() => b.textContent = 'Nova igra', 2500);
+  return false;
+}
+$('btnAgain').addEventListener('click', newGame);
+$('btnUndo').addEventListener('click', undo);
+$('btnHelp').addEventListener('click', () => $('ovHelp').classList.add('on'));
+$('btnCloseHelp').addEventListener('click', () => $('ovHelp').classList.remove('on'));
+$('btnSettings').addEventListener('click', () => {
+  $('optTime').value = String(opts.time); $('optWrap').checked = opts.wrap;
+  $('optHints').checked = opts.hints; $('optUndo').checked = opts.undo;
+  $('ovSettings').classList.add('on');
+});
+$('btnCloseSettings').addEventListener('click', () => {
+  opts.time = +$('optTime').value; opts.wrap = $('optWrap').checked;
+  opts.hints = $('optHints').checked; opts.undo = $('optUndo').checked;
+  store.set('opts', opts); $('ovSettings').classList.remove('on');
+  if (!S.started) newGame(); else render();
+});
+$('btnResetBest').addEventListener('click', () => { best = 0; store.set('best', 0); render(); });
+document.addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); draw(); }
+  else if (e.key >= '1' && e.key <= '7'){ const c = $('tableau').children[+e.key - 1]; const t = c && c.lastElementChild; if (t) t.click(); }
+  else if ((e.key === 'z' && (e.ctrlKey || e.metaKey)) || e.key === 'u') undo();
+});
+
+// PWA
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; $('btnInstall').hidden = false; });
+$('btnInstall').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; $('btnInstall').hidden = true;
+});
+if ('serviceWorker' in navigator && location.protocol !== 'file:'){
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+
+newGame();
+})();
+</script>
+</body>
+</html>
