@@ -183,7 +183,7 @@ header .hl,header .hr{display:contents}
     <li><b>Očišćen nivo:</b> 1000 + 200 za svaku kartu ostalu u špilu + 10 za svaku preostalu sekundu. Ima 10 nivoa, svaki s drugačijim rasporedom.</li>
     <li>Igra završava kad se špil potroši bez poteza ili kad istekne vrijeme.</li>
   </ul>
-  <p style="font-size:.75rem;opacity:.5">Verzija 2.0</p>
+  <p style="font-size:.75rem;opacity:.5">Verzija 2.1</p>
   <div class="acts"><button class="btn" id="btnCloseHelp">Jasno</button></div>
 </div></div>
 
@@ -201,7 +201,9 @@ const store = {
   set(k, v){ try{ localStorage.setItem('golf.'+k, JSON.stringify(v)); }catch{} }
 };
 const BONUS_AT = 5;
-const opts = Object.assign({time:180, hints:true, undo:true}, store.get('opts', {}));
+const opts = Object.assign({time:180, hints:false, undo:true}, store.get('opts', {}));
+// Highlighting of playable cards is off unless it was switched on after version 2.1
+if (store.get('optsV', 1) < 2){ opts.hints = false; store.set('opts', opts); store.set('optsV', 2); }
 let best = store.get('best', 0);
 
 // ---- Shapes: cards at (x,y) in card widths, z = layer (higher covers lower). Free cards are the ones nothing covers. ----
