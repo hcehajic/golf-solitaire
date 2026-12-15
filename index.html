@@ -52,11 +52,14 @@ header{position:relative;z-index:2;width:100%;max-width:760px;margin:0 auto;disp
 @keyframes shake{25%{transform:translateX(-.06em)}75%{transform:translateX(.06em)}}
 .card.reveal{animation:reveal .35s ease-out}
 @keyframes reveal{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}
-#bar{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:14px;padding:8px 10px 12px;background:linear-gradient(0deg,rgba(30,15,50,.55),rgba(30,15,50,0))}
+#bar{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 8px 12px;background:linear-gradient(0deg,rgba(30,15,50,.55),rgba(30,15,50,0))}
 .slot{position:relative;width:1em;height:1.4em;flex:none}
 .slot.empty{outline:.03em dashed rgba(255,255,255,.6);border-radius:.1em;background:rgba(255,255,255,.12)}
 #stock{cursor:pointer}
-#stock .card,#waste .card{left:0;top:0}
+#stock .card,#waste .card,#bonus .card{left:0;top:0}
+#bonus{animation:bonusIn .4s ease-out}
+#bonus::after{content:"BONUS";position:absolute;left:0;right:0;top:-1.35em;text-align:center;font-size:.16em;font-weight:900;letter-spacing:.08em;color:var(--gold);text-shadow:0 1px 3px #000}
+@keyframes bonusIn{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
 #stockn{position:absolute;bottom:0;right:0;transform:translate(35%,35%);font-size:.2em;background:#fff;color:#222;border-radius:999px;min-width:1.6em;padding:.15em .35em;text-align:center;font-weight:800;box-shadow:0 1px 3px rgba(0,0,0,.4);z-index:5}
 #stock.hint .card:last-of-type{box-shadow:0 0 0 .04em var(--gold),0 0 .2em .03em rgba(255,201,74,.9)}
 .combo{position:relative;width:64px;height:64px;flex:none}
@@ -84,6 +87,7 @@ header{position:relative;z-index:2;width:100%;max-width:760px;margin:0 auto;disp
 .panel ul{padding-left:18px;margin:6px 0}
 .panel li{margin:5px 0}
 .newbest{color:#d06a00;font-weight:800}
+@media (max-width:400px){header{gap:4px;padding:8px 6px}.stat{min-width:0}.stat b{font-size:1.05rem}.badge{padding:3px 8px;font-size:.8rem}.iconbtn{width:36px;height:36px}}
 @media (prefers-reduced-motion:reduce){.card.reveal,.pop{animation:none!important}}
 </style>
 </head>
@@ -118,11 +122,11 @@ header{position:relative;z-index:2;width:100%;max-width:760px;margin:0 auto;disp
   <button class="bbtn" id="btnUndo" aria-label="Vrati potez">↶</button>
   <div class="slot" id="stock" aria-label="Špil"><span id="stockn"></span></div>
   <div class="slot empty" id="waste" aria-label="Otvorena karta"></div>
+  <div class="slot bonus" id="bonus" aria-label="Bonus karta" hidden></div>
   <div class="combo" id="combo" aria-label="Combo">
     <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="rgba(20,10,40,.45)" stroke="rgba(255,255,255,.25)" stroke-width="6"/><circle id="comboRing" cx="32" cy="32" r="27" fill="none" stroke="#ffc94a" stroke-width="6" stroke-linecap="round" stroke-dasharray="169.6" stroke-dashoffset="169.6" style="transition:stroke-dashoffset .25s"/></svg>
     <div><b id="comboN">0</b><span>COMBO</span></div>
   </div>
-  <button class="bbtn" id="btnInstall" hidden>Instaliraj</button>
 </section>
 
 <div class="overlay" id="ovEnd"><div class="panel">
@@ -136,11 +140,11 @@ header{position:relative;z-index:2;width:100%;max-width:760px;margin:0 auto;disp
   <h2>Postavke</h2>
   <label>Vrijeme po nivou
     <select id="optTime"><option value="0">Bez tajmera</option><option value="120">2 min</option><option value="180">3 min</option><option value="300">5 min</option></select></label>
-  <label>K i A se nastavljaju (K↔A)<input type="checkbox" id="optWrap"></label>
   <label>Označi moguće poteze<input type="checkbox" id="optHints"></label>
   <label>Dozvoli vraćanje poteza<input type="checkbox" id="optUndo"></label>
-  <p style="font-size:.85rem;opacity:.7">Vrijeme i K↔A važe od sljedećeg nivoa.</p>
+  <p style="font-size:.85rem;opacity:.7">Vrijeme važi od sljedećeg nivoa.</p>
   <div class="acts">
+    <button class="btn ghost" id="btnInstall" hidden>Instaliraj aplikaciju</button>
     <button class="btn ghost" id="btnRestart">Nova igra od nivoa 1</button>
     <button class="btn ghost" id="btnResetBest">Obriši rekord</button>
     <button class="btn" id="btnCloseSettings">Gotovo</button>
@@ -151,7 +155,8 @@ header{position:relative;z-index:2;width:100%;max-width:760px;margin:0 auto;disp
   <h2>Pravila</h2>
   <ul>
     <li>Karte su složene u različite oblike. Igrati možeš samo <b>otvorene</b> karte, one koje ništa ne pokriva. Kad skineš kartu, okreću se karte ispod nje.</li>
-    <li>Klikni otvorenu kartu koja je <b>za jedan veća ili manja</b> od karte dolje u sredini. Boja i znak nisu bitni. Prvu kartu nivoa možeš uzeti bilo koju.</li>
+    <li>Klikni otvorenu kartu koja je <b>za jedan veća ili manja</b> od karte dolje. Boja i znak nisu bitni. K i A se nastavljaju u oba smjera (na K ide A, na A ide K). Prvu kartu nivoa možeš uzeti bilo koju.</li>
+    <li><b>Bonus karta:</b> kad combo dođe do 5, iz špila se otvori još jedna karta dole, pa imaš dvije karte na koje možeš igrati. Kad okreneš špil i combo se prekine, bonus karta nestaje.</li>
     <li>Kad nemaš poteza, klikni špil da okreneš novu kartu. To prekida combo.</li>
     <li><b>Bodovi:</b> svaka karta vrijedi 100 × combo (100, 200, 300…).</li>
     <li><b>Očišćen nivo:</b> 1000 + 200 za svaku kartu ostalu u špilu + 10 za svaku preostalu sekundu. Ima 10 nivoa, svaki s drugačijim rasporedom.</li>
@@ -173,7 +178,8 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('golf.'+k); return v === null ? d : JSON.parse(v); }catch{ return d; } },
   set(k, v){ try{ localStorage.setItem('golf.'+k, JSON.stringify(v)); }catch{} }
 };
-const opts = Object.assign({time:180, wrap:false, hints:true, undo:true}, store.get('opts', {}));
+const BONUS_AT = 5;
+const opts = Object.assign({time:180, hints:true, undo:true}, store.get('opts', {}));
 let best = store.get('best', 0);
 
 // ---- Shapes: cards at (x,y) in card widths, z = layer (higher covers lower). Free cards are the ones nothing covers. ----
@@ -250,7 +256,7 @@ function startLevel(level, score){
   }));
   const b = bbox(table);
   S = {level, table, stock:deck, waste:[], score, levelStart:score, combo:0, maxCombo:0,
-       time:opts.time, timeLimit:opts.time, wrap:opts.wrap, undo:opts.undo, over:false, started:false, w:b.w, h:b.h};
+       time:opts.time, timeLimit:opts.time, bonus:[], bonusOpen:false, undo:opts.undo, over:false, started:false, w:b.w, h:b.h};
   history = []; faceUpSeen = new Set();
   stopTimer();
   $('ovEnd').classList.remove('on');
@@ -259,12 +265,18 @@ function startLevel(level, score){
 function newGame(){ startLevel(1, 0); }
 
 const isFree = i => !S.table[i].gone && S.table[i].cover.every(j => S.table[j].gone);
-function canPlay(c){
-  const t = S.waste[S.waste.length-1];
+function fits(c, t){
   if (!t) return true;
   const d = Math.abs(c.r - t.r);
-  return d === 1 || (S.wrap && d === 12);
+  return d === 1 || d === 12;
 }
+const top = a => a[a.length-1];
+function target(c){
+  if (fits(c, top(S.waste))) return 'waste';
+  if (S.bonusOpen && fits(c, top(S.bonus))) return 'bonus';
+  return null;
+}
+const canPlay = c => target(c) !== null;
 const anyMove = () => S.table.some((t,i) => isFree(i) && canPlay(t.card));
 
 function startTimer(){
@@ -280,14 +292,14 @@ function stopTimer(){ clearInterval(timerId); timerId = null; }
 
 function snapshot(){
   if (!S.undo) return;
-  history.push(JSON.stringify({gone:S.table.map(t=>t.gone), stock:S.stock, waste:S.waste, score:S.score, combo:S.combo, maxCombo:S.maxCombo}));
+  history.push(JSON.stringify({gone:S.table.map(t=>t.gone), stock:S.stock, waste:S.waste, bonus:S.bonus, bonusOpen:S.bonusOpen, score:S.score, combo:S.combo, maxCombo:S.maxCombo}));
   if (history.length > 200) history.shift();
 }
 function undo(){
   if (S.over || !history.length) return;
   const h = JSON.parse(history.pop());
   S.table.forEach((t,i) => t.gone = h.gone[i]);
-  Object.assign(S, {stock:h.stock, waste:h.waste, score:h.score, combo:h.combo, maxCombo:h.maxCombo});
+  Object.assign(S, {stock:h.stock, waste:h.waste, bonus:h.bonus, bonusOpen:h.bonusOpen, score:h.score, combo:h.combo, maxCombo:h.maxCombo});
   render();
 }
 
@@ -297,10 +309,14 @@ function play(i, el){
   if (!canPlay(t.card)){ el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); return; }
   startTimer(); snapshot();
   const from = el.getBoundingClientRect();
-  t.gone = true; S.waste.push(t.card);
+  const dest = target(t.card);
+  t.gone = true; S[dest].push(t.card);
   S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
   const pts = 100 * S.combo; S.score += pts;
-  render(); flyFrom(from); popText('+'+pts, from);
+  let opened = false;
+  if (S.combo >= BONUS_AT && !S.bonusOpen && S.stock.length){ S.bonusOpen = true; S.bonus = [S.stock.pop()]; opened = true; }
+  render(); flyFrom(from, dest); popText('+'+pts, from);
+  if (opened){ const r = $('bonus').getBoundingClientRect(); popText('BONUS KARTA!', {left:r.left-30, top:r.top-10, width:r.width}); }
   if (navigator.vibrate) navigator.vibrate(8);
   checkEnd();
 }
@@ -308,7 +324,7 @@ function draw(){
   if (S.over || !S.stock.length) return;
   startTimer(); snapshot();
   const from = $('stock').getBoundingClientRect();
-  S.waste.push(S.stock.pop()); S.combo = 0;
+  S.waste.push(S.stock.pop()); S.combo = 0; S.bonusOpen = false; S.bonus = [];
   render(); flyFrom(from);
   checkEnd();
 }
@@ -361,7 +377,7 @@ function layoutSize(){
   L.style.fontSize = unit+'px';
   L.style.width = S.w+'em'; L.style.height = S.h+'em';
   L.style.transform = 'translate(-50%,-50%)';
-  $('stock').style.fontSize = bw+'px'; $('waste').style.fontSize = bw+'px';
+  $('stock').style.fontSize = bw+'px'; $('waste').style.fontSize = bw+'px'; $('bonus').style.fontSize = bw+'px';
 }
 function faceEl(c){
   const e = document.createElement('div');
@@ -397,6 +413,11 @@ function render(initial){
   w.classList.toggle('empty', !S.waste.length);
   if (S.waste.length > 1) w.appendChild(faceEl(S.waste[S.waste.length-2]));
   if (S.waste.length){ const te = faceEl(S.waste[S.waste.length-1]); te.id = 'wastetop'; te.style.cursor = 'default'; w.appendChild(te); }
+  const bz = $('bonus'); bz.textContent = ''; bz.hidden = !S.bonusOpen;
+  if (S.bonusOpen){
+    if (S.bonus.length > 1) bz.appendChild(faceEl(S.bonus[S.bonus.length-2]));
+    const be = faceEl(top(S.bonus)); be.id = 'bonustop'; be.style.cursor = 'default'; bz.appendChild(be);
+  }
   $('lvl').textContent = S.level;
   $('score').textContent = S.score;
   $('best').textContent = best;
@@ -415,8 +436,8 @@ function renderTimer(){
   $('timer').textContent = Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
   tb.classList.toggle('low', t <= 20 && !S.over);
 }
-function flyFrom(from){
-  const el = $('wastetop'); if (!el) return;
+function flyFrom(from, dest){
+  const el = $(dest === 'bonus' ? 'bonustop' : 'wastetop'); if (!el) return;
   const to = el.getBoundingClientRect();
   const sx = from.width / to.width;
   el.style.transition = 'none'; el.style.transformOrigin = '0 0'; el.style.zIndex = 5;
@@ -437,12 +458,12 @@ $('btnUndo').addEventListener('click', undo);
 $('btnHelp').addEventListener('click', () => $('ovHelp').classList.add('on'));
 $('btnCloseHelp').addEventListener('click', () => $('ovHelp').classList.remove('on'));
 $('btnSettings').addEventListener('click', () => {
-  $('optTime').value = String(opts.time); $('optWrap').checked = opts.wrap;
+  $('optTime').value = String(opts.time);
   $('optHints').checked = opts.hints; $('optUndo').checked = opts.undo;
   $('ovSettings').classList.add('on');
 });
 function saveOpts(){
-  opts.time = +$('optTime').value; opts.wrap = $('optWrap').checked;
+  opts.time = +$('optTime').value;
   opts.hints = $('optHints').checked; opts.undo = $('optUndo').checked;
   store.set('opts', opts); $('ovSettings').classList.remove('on');
 }
