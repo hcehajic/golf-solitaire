@@ -89,12 +89,10 @@ header{position:relative;z-index:2;width:100%;max-width:760px;margin:0 auto;disp
 .newbest{color:#d06a00;font-weight:800}
 #play{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 @media (orientation:landscape) and (max-height:560px){
-  #play{flex-direction:row}
-  header{padding:4px 8px}
-  .iconbtn{width:34px;height:34px}
-  .stat b{font-size:1rem}
-  #bar{display:grid;grid-template-columns:auto auto;grid-template-areas:"stock waste" "bonus combo" "undo undo";align-content:center;justify-items:center;gap:14px 10px;padding:6px 10px 6px 6px;background:linear-gradient(270deg,rgba(30,15,50,.5),rgba(30,15,50,0))}
-  #stock{grid-area:stock}#waste{grid-area:waste}#bonus{grid-area:bonus}#combo{grid-area:combo;align-self:center}#btnUndo{grid-area:undo}
+  header{padding:2px 8px}
+  .iconbtn{width:32px;height:32px}
+  .stat b{font-size:.95rem}.stat span{font-size:.55rem}
+  #bar{padding:2px 8px 4px}
 }
 @media (max-width:400px){header{gap:4px;padding:8px 6px}.stat{min-width:0}.stat b{font-size:1.05rem}.badge{padding:3px 8px;font-size:.8rem}.iconbtn{width:36px;height:36px}}
 @media (prefers-reduced-motion:reduce){.card.reveal,.pop{animation:none!important}}
@@ -378,18 +376,12 @@ function layoutSize(){
   if (!S) return;
   const hdr = document.querySelector('header').offsetHeight;
   const vw = window.innerWidth, vh = window.innerHeight;
-  const side = getComputedStyle($('play')).flexDirection === 'row';
+  const minB = vh < 560 ? 42 : 54, pad = vh < 560 ? 10 : 24;
   let bw = 70, unit = 60;
   for (let k=0;k<3;k++){
-    if (side){
-      const barW = 2*bw + 40;
-      unit = Math.max(20, Math.min((vw - barW - 16) / S.w, (vh - hdr - 16) / S.h, 120));
-      bw = Math.max(40, Math.min(unit*1.05, (vh - hdr - 100) / (2*R), 96));
-    } else {
-      const barH = bw*R + 24;
-      unit = Math.max(22, Math.min((vw - 16) / S.w, (vh - hdr - barH - 16) / S.h, 120));
-      bw = Math.max(54, Math.min(unit*1.05, 96));
-    }
+    const barH = bw*R + pad;
+    unit = Math.max(20, Math.min((vw - 16) / S.w, (vh - hdr - barH - 12) / S.h, 120));
+    bw = Math.max(minB, Math.min(unit*1.05, 96));
   }
   const L = $('layout');
   L.style.fontSize = unit+'px';
