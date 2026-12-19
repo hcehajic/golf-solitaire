@@ -68,6 +68,7 @@ header{position:relative;z-index:2;width:100%;max-width:760px;margin:0 auto;disp
 .combo div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:1.3rem;line-height:1}
 .combo div span{font-size:.55rem;letter-spacing:.08em;opacity:.85;margin-top:2px}
 .combo.hot div b{color:var(--gold)}
+.pop.bad{color:#ff5a5a}
 .pop{position:fixed;z-index:60;pointer-events:none;color:var(--gold);font-weight:900;font-size:1.25rem;text-shadow:0 1px 3px #000;animation:pop .8s forwards}
 @keyframes pop{to{transform:translateY(-44px);opacity:0}}
 .bbtn{background:rgba(20,10,40,.4);border:0;color:#fff;border-radius:12px;padding:10px 14px;font-weight:700;font-size:1.05rem;cursor:pointer;flex:none}
@@ -177,11 +178,12 @@ header .hl,header .hr{display:contents}
     <li><b>Bonus karta:</b> kad combo dođe do 5, iz špila se otvori još jedna karta na polju BONUS, pa imaš dvije karte na koje možeš igrati. Kad okreneš špil i combo se prekine, bonus karta nestaje.</li>
     <li>Kad nemaš poteza, klikni špil da okreneš novu kartu. To prekida combo.</li>
     <li><b>Bodovi:</b> svaka karta vrijedi 100 × combo (100, 200, 300…).</li>
+    <li><b>Penal:</b> klik na otvorenu kartu koja ne ide na kartu dolje oduzima 100 bodova (bodovi u nivou ne mogu pasti ispod nule).</li>
     <li><b>Vrijeme:</b> nivo 1 traje 1:50, a svaki sljedeći nivo 5 sekundi kraće (nivo 10 traje 1:05).</li>
     <li>Igra se svih <b>10 nivoa</b>. Nivo završava kad ga očistiš, kad istekne vrijeme ili kad se špil potroši bez poteza. Bodovi koje skupiš ostaju i ideš na sljedeći nivo. Na kraju se sabere ukupan rezultat.</li>
     <li><b>Bonus za očišćen nivo:</b> 1000 + 200 za svaku kartu ostalu u špilu + 10 za svaku preostalu sekundu, pomnoženo s množiteljem nivoa: ×1 na nivou 1, ×1,25 na nivou 2… do ×3,25 na nivou 10.</li>
   </ul>
-  <p style="font-size:.75rem;opacity:.5">Verzija 2.2</p>
+  <p style="font-size:.75rem;opacity:.5">Verzija 2.3</p>
   <div class="acts"><button class="btn" id="btnCloseHelp">Jasno</button></div>
 </div></div>
 
@@ -199,6 +201,7 @@ const store = {
   set(k, v){ try{ localStorage.setItem('golf.'+k, JSON.stringify(v)); }catch{} }
 };
 const BONUS_AT = 5;
+const PENALTY = 100;  // points lost for clicking an open card that doesn't fit
 const levelTime = lv => 110 - 5*(lv-1);   // 1:50 on level 1, 5 s less each level
 const levelMult = lv => 1 + 0.25*(lv-1);  // clear bonus multiplier: x1 .. x3.25
 let levelScores = [];
@@ -315,7 +318,7 @@ function startLevel(level, score, forced){
     if (b.g === a.g && b.z > a.z && Math.abs(a.lx-b.lx) < 0.999 && Math.abs(a.ly-b.ly) < R-0.001) a.cover.push(j);
   }));
   // every level starts with one open card
-  S = {level, table, boxes, stock:deck, waste:[deck.pop()], score, levelStart:score, combo:0, maxCombo:0,
+  S = {level, table, boxes, stock:deck, waste:[deck.pop()], score, levelStart:score, combo:0, maxCombo:0, penalty:0, misses:0,
        time:levelTime(level), timeLimit:levelTime(level), bonus:[], bonusOpen:false, undo:opts.undo, over:false, started:false, w:1, h:1};
   history = []; faceUpSeen = new Set();
   stopTimer();
@@ -352,21 +355,31 @@ function stopTimer(){ clearInterval(timerId); timerId = null; }
 
 function snapshot(){
   if (!S.undo) return;
-  history.push(JSON.stringify({gone:S.table.map(t=>t.gone), stock:S.stock, waste:S.waste, bonus:S.bonus, bonusOpen:S.bonusOpen, score:S.score, combo:S.combo, maxCombo:S.maxCombo}));
+  history.push(JSON.stringify({gone:S.table.map(t=>t.gone), stock:S.stock, waste:S.waste, bonus:S.bonus, bonusOpen:S.bonusOpen, score:S.score, penalty:S.penalty, combo:S.combo, maxCombo:S.maxCombo}));
   if (history.length > 200) history.shift();
 }
 function undo(){
   if (S.over || !history.length) return;
   const h = JSON.parse(history.pop());
   S.table.forEach((t,i) => t.gone = h.gone[i]);
-  Object.assign(S, {stock:h.stock, waste:h.waste, bonus:h.bonus, bonusOpen:h.bonusOpen, score:h.score, combo:h.combo, maxCombo:h.maxCombo});
+  // penalties for wrong clicks stay even after undo
+  Object.assign(S, {stock:h.stock, waste:h.waste, bonus:h.bonus, bonusOpen:h.bonusOpen, score:h.score - S.penalty + h.penalty, combo:h.combo, maxCombo:h.maxCombo});
+  if (S.score < S.levelStart){ S.penalty -= S.levelStart - S.score; S.score = S.levelStart; }
   render();
 }
 
 function play(i, el){
   if (S.over || !isFree(i)) return;
   const t = S.table[i];
-  if (!canPlay(t.card)){ el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); return; }
+  if (!canPlay(t.card)){
+    el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+    // wrong card: lose points (never below what you had when the level started)
+    const lost = Math.min(PENALTY, S.score - S.levelStart);
+    S.score -= lost; S.penalty += lost; S.misses++;
+    popText('−'+PENALTY, el.getBoundingClientRect(), 'bad'); render();
+    if (navigator.vibrate) navigator.vibrate([20, 40, 20]);
+    return;
+  }
   startTimer(); snapshot();
   const from = el.getBoundingClientRect();
   const dest = target(t.card);
@@ -396,7 +409,8 @@ function endLevel(won, reason){
   if (S.over) return;
   S.over = true; stopTimer();
   const left = S.table.filter(t=>!t.gone).length;
-  const rows = [['Skinute karte', (S.table.length-left)+' / '+S.table.length], ['Najveći combo', S.maxCombo], ['Bodovi za karte', S.score - S.levelStart]];
+  const rows = [['Skinute karte', (S.table.length-left)+' / '+S.table.length], ['Najveći combo', S.maxCombo], ['Bodovi za karte', S.score - S.levelStart + S.penalty]];
+  if (S.penalty) rows.push(['Penal: pogrešne karte ('+S.misses+')', '−'+S.penalty]);
   if (won){
     const m = levelMult(S.level), ms = String(m).replace('.', ',');
     const b1 = Math.round(1000*m), b2 = Math.round(S.stock.length*200*m), b3 = Math.round(S.time*10*m);
@@ -511,8 +525,8 @@ function flyFrom(from, dest){
   el.style.transition = 'transform .3s cubic-bezier(.2,.7,.3,1)';
   el.style.transform = '';
 }
-function popText(t, r){
-  const p = document.createElement('div'); p.className = 'pop'; p.textContent = t;
+function popText(t, r, cls){
+  const p = document.createElement('div'); p.className = 'pop' + (cls ? ' '+cls : ''); p.textContent = t;
   p.style.left = (r.left + r.width/2 - 22)+'px'; p.style.top = r.top+'px';
   document.body.appendChild(p); setTimeout(() => p.remove(), 850);
 }
