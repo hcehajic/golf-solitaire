@@ -86,6 +86,16 @@ header{position:relative;z-index:2;width:100%;max-width:760px;margin:0 auto;disp
 .btn.ghost{background:#eee;color:#222}
 .panel ul{padding-left:18px;margin:6px 0}
 .panel li{margin:5px 0}
+.home{background:radial-gradient(ellipse at 50% 35%,#5b2f7a,#1a0d33 75%)}
+.home .hbox{text-align:center;color:#fff;max-width:360px;width:100%}
+.home h1{font-size:2.6rem;line-height:1.05;margin:0 0 6px;font-weight:900;letter-spacing:-.02em;text-shadow:0 3px 12px rgba(0,0,0,.5)}
+.home h1 span{color:var(--gold)}
+.home .sub{opacity:.85;margin:0 0 18px;font-size:1rem}
+.home .hcards{font-size:3rem;margin-bottom:10px;letter-spacing:.05em;text-shadow:0 2px 8px rgba(0,0,0,.4)}
+.home .hbest{margin:14px 0 22px;font-size:1rem;opacity:.9}
+.home .hbest b{color:var(--gold);font-size:1.4rem;display:block}
+.home .btn{display:block;width:100%;margin:10px 0;padding:16px;font-size:1.3rem;border-radius:16px}
+.home .btn.ghost{background:rgba(255,255,255,.15);color:#fff;font-size:1rem;padding:12px}
 .newbest{color:#d06a00;font-weight:800}
 #play{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 header .hl,header .hr{display:contents}
@@ -148,6 +158,15 @@ header .hl,header .hr{display:contents}
 </section>
 </div>
 
+<div class="overlay home on" id="ovHome"><div class="hbox">
+  <div class="hcards">⛳</div>
+  <h1>Golf <span>Solitaire</span></h1>
+  <p class="sub">10 nivoa · vrijeme kreće čim počneš</p>
+  <div class="hbest">Rekord<b id="homeBest">0</b></div>
+  <button class="btn" id="btnPlay">Igraj</button>
+  <button class="btn ghost" id="btnHomeHelp">Pravila</button>
+</div></div>
+
 <div class="overlay" id="ovEnd"><div class="panel">
   <h2 id="endTitle">Kraj igre</h2>
   <div id="endRows"></div>
@@ -161,6 +180,7 @@ header .hl,header .hr{display:contents}
   <div class="acts">
     <button class="btn ghost" id="btnInstall" hidden>Instaliraj aplikaciju</button>
     <button class="btn ghost" id="btnRestart">Nova igra od nivoa 1</button>
+    <button class="btn ghost" id="btnHome">Početni ekran</button>
     <button class="btn ghost" id="btnResetBest">Obriši rekord</button>
     <button class="btn" id="btnCloseSettings">Gotovo</button>
   </div>
@@ -175,11 +195,11 @@ header .hl,header .hr{display:contents}
     <li>Kad nemaš poteza, klikni špil da okreneš novu kartu. To prekida combo.</li>
     <li><b>Bodovi:</b> svaka karta vrijedi 100 × combo (100, 200, 300…).</li>
     <li><b>Penal:</b> klik na otvorenu kartu koja ne ide na kartu dolje oduzima 100 bodova (bodovi u nivou ne mogu pasti ispod nule).</li>
-    <li><b>Vrijeme:</b> nivo 1 traje 1:50, a svaki sljedeći nivo 5 sekundi kraće (nivo 10 traje 1:05).</li>
+    <li><b>Vrijeme:</b> kreće čim se nivo pojavi (dok su otvorena pravila ili postavke, stoji). Nivo 1 traje 1:50, a svaki sljedeći nivo 5 sekundi kraće (nivo 10 traje 1:05).</li>
     <li>Igra se svih <b>10 nivoa</b>. Nivo završava kad ga očistiš, kad istekne vrijeme ili kad se špil potroši bez poteza. Bodovi koje skupiš ostaju i ideš na sljedeći nivo. Na kraju se sabere ukupan rezultat.</li>
     <li><b>Bonus za očišćen nivo:</b> 1000 + 200 za svaku kartu ostalu u špilu + 10 za svaku preostalu sekundu, pomnoženo s množiteljem nivoa: ×1 na nivou 1, ×1,25 na nivou 2… do ×3,25 na nivou 10.</li>
   </ul>
-  <p style="font-size:.75rem;opacity:.5">Verzija 2.5</p>
+  <p style="font-size:.75rem;opacity:.5">Verzija 2.6</p>
   <div class="acts"><button class="btn" id="btnCloseHelp">Jasno</button></div>
 </div></div>
 
@@ -304,7 +324,7 @@ let S, timerId = null, faceUpSeen = new Set();
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const r=rnd(i+1); [a[i],a[r]]=[a[r],a[i]]; } return a; }
 function newDeck(){ const d=[]; SUITS.forEach(([s,red])=>{ for(let r=1;r<=13;r++) d.push({r,s,red}); }); return shuffle(d); }
 
-function startLevel(level, score, forced){
+function startLevel(level, score, forced, wait){
   const deck = newDeck();
   const shapes = forced || layoutFor(level);
   const table = [];
@@ -320,8 +340,15 @@ function startLevel(level, score, forced){
   stopTimer();
   $('ovEnd').classList.remove('on');
   layoutSize(); render(true);
+  if (!wait) startTimer();   // time runs as soon as the level appears
 }
-function newGame(){ levelScores = []; startLevel(1, 0); }
+function newGame(wait){ levelScores = []; startLevel(1, 0, null, wait); }
+function showHome(){
+  stopTimer(); newGame(true);
+  $('homeBest').textContent = best;
+  ['ovEnd','ovSettings','ovHelp'].forEach(id => $(id).classList.remove('on'));
+  $('ovHome').classList.add('on');
+}
 
 const isFree = i => !S.table[i].gone && S.table[i].cover.every(j => S.table[j].gone);
 function fits(c, t){
@@ -342,7 +369,7 @@ function startTimer(){
   if (S.started) return; S.started = true;
   if (!S.timeLimit) return;
   timerId = setInterval(() => {
-    if (document.hidden || S.over) return;
+    if (document.hidden || S.over || $('ovHelp').classList.contains('on') || $('ovSettings').classList.contains('on')) return;
     S.time--; renderTimer();
     if (S.time <= 0) endLevel(false, 'Isteklo vrijeme');
   }, 1000);
@@ -418,7 +445,7 @@ function endLevel(won, reason){
   const acts = $('endActs'); acts.textContent = '';
   const mk = (txt, cls, fn) => { const b = document.createElement('button'); b.className = cls; b.textContent = txt; b.onclick = fn; acts.appendChild(b); };
   if (!finished) mk('Sljedeći nivo →', 'btn', () => startLevel(S.level+1, S.score));
-  else mk('Nova igra', 'btn', newGame);
+  else { mk('Početni ekran', 'btn ghost', showHome); mk('Nova igra', 'btn', () => newGame()); }
   render();
   setTimeout(() => $('ovEnd').classList.add('on'), won ? 500 : 700);
 }
@@ -525,6 +552,9 @@ function saveOpts(){
 }
 $('btnCloseSettings').addEventListener('click', () => { saveOpts(); render(); });
 $('btnRestart').addEventListener('click', () => { saveOpts(); newGame(); });
+$('btnHome').addEventListener('click', () => { saveOpts(); showHome(); });
+$('btnPlay').addEventListener('click', () => { $('ovHome').classList.remove('on'); newGame(); });
+$('btnHomeHelp').addEventListener('click', () => $('ovHelp').classList.add('on'));
 $('btnResetBest').addEventListener('click', () => { best = 0; store.set('best', 0); render(); });
 let rz = 0;
 const relayout = () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { if (S){ layoutSize(); render(); } }); };
@@ -553,8 +583,8 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:'){
   }).catch(() => {}));
 }
 
-window.__golf = { get S(){ return S; }, startLevel, startLevelWith: sh => startLevel(S.level, S.levelStart, sh), play, isFree, render, layoutSize, LAYOUTS:{HAND, BIG, SMALL, generate} };
-newGame();
+window.__golf = { get S(){ return S; }, startLevel, startLevelWith: sh => startLevel(S.level, S.levelStart, sh, true), play, isFree, render, layoutSize, LAYOUTS:{HAND, BIG, SMALL, generate} };
+showHome();
 })();
 </script>
 </body>
