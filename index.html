@@ -171,7 +171,7 @@ header .hl,header .hr{display:contents}
   <ul>
     <li>Karte su složene u različite oblike. Igrati možeš samo <b>otvorene</b> karte, one koje ništa ne pokriva. Kad skineš kartu, okreću se karte ispod nje.</li>
     <li>Klikni otvorenu kartu koja je <b>za jedan veća ili manja</b> od karte dolje. Boja i znak nisu bitni. K i A se nastavljaju u oba smjera (na K ide A, na A ide K).</li>
-    <li><b>Bonus karta:</b> kad combo dođe do 5, iz špila se otvori još jedna karta na polju BONUS, pa imaš dvije karte na koje možeš igrati. Kad okreneš špil i combo se prekine, bonus karta nestaje.</li>
+    <li><b>Bonus karta:</b> kad combo dođe do 3, iz špila se otvori još jedna karta na polju BONUS, pa imaš dvije karte na koje možeš igrati. Kad okreneš špil i combo se prekine, bonus karta nestaje.</li>
     <li>Kad nemaš poteza, klikni špil da okreneš novu kartu. To prekida combo.</li>
     <li><b>Bodovi:</b> svaka karta vrijedi 100 × combo (100, 200, 300…).</li>
     <li><b>Penal:</b> klik na otvorenu kartu koja ne ide na kartu dolje oduzima 100 bodova (bodovi u nivou ne mogu pasti ispod nule).</li>
@@ -179,7 +179,7 @@ header .hl,header .hr{display:contents}
     <li>Igra se svih <b>10 nivoa</b>. Nivo završava kad ga očistiš, kad istekne vrijeme ili kad se špil potroši bez poteza. Bodovi koje skupiš ostaju i ideš na sljedeći nivo. Na kraju se sabere ukupan rezultat.</li>
     <li><b>Bonus za očišćen nivo:</b> 1000 + 200 za svaku kartu ostalu u špilu + 10 za svaku preostalu sekundu, pomnoženo s množiteljem nivoa: ×1 na nivou 1, ×1,25 na nivou 2… do ×3,25 na nivou 10.</li>
   </ul>
-  <p style="font-size:.75rem;opacity:.5">Verzija 2.4</p>
+  <p style="font-size:.75rem;opacity:.5">Verzija 2.5</p>
   <div class="acts"><button class="btn" id="btnCloseHelp">Jasno</button></div>
 </div></div>
 
@@ -196,7 +196,7 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('golf.'+k); return v === null ? d : JSON.parse(v); }catch{ return d; } },
   set(k, v){ try{ localStorage.setItem('golf.'+k, JSON.stringify(v)); }catch{} }
 };
-const BONUS_AT = 5;
+const BONUS_AT = 3;
 const PENALTY = 100;  // points lost for clicking an open card that doesn't fit
 const levelTime = lv => 110 - 5*(lv-1);   // 1:50 on level 1, 5 s less each level
 const levelMult = lv => 1 + 0.25*(lv-1);  // clear bonus multiplier: x1 .. x3.25
