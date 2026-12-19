@@ -71,8 +71,6 @@ header{position:relative;z-index:2;width:100%;max-width:760px;margin:0 auto;disp
 .pop.bad{color:#ff5a5a}
 .pop{position:fixed;z-index:60;pointer-events:none;color:var(--gold);font-weight:900;font-size:1.25rem;text-shadow:0 1px 3px #000;animation:pop .8s forwards}
 @keyframes pop{to{transform:translateY(-44px);opacity:0}}
-.bbtn{background:rgba(20,10,40,.4);border:0;color:#fff;border-radius:12px;padding:10px 14px;font-weight:700;font-size:1.05rem;cursor:pointer;flex:none}
-.bbtn:disabled{opacity:.35}
 .overlay{position:fixed;inset:0;background:rgba(10,5,25,.6);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
 .overlay.on{display:flex}
 .panel{background:#fff;color:#222;border-radius:18px;padding:20px;max-width:380px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.5);max-height:90vh;overflow:auto}
@@ -140,7 +138,6 @@ header .hl,header .hr{display:contents}
 <main id="board"><div id="layout"></div></main>
 
 <section id="bar">
-  <button class="bbtn" id="btnUndo" aria-label="Vrati potez">↶</button>
   <div class="slot" id="stock" aria-label="Špil"><span id="stockn"></span></div>
   <div class="slot empty" id="waste" aria-label="Otvorena karta"></div>
   <div class="slot empty" id="bonus" aria-label="Bonus karta"></div>
@@ -161,7 +158,6 @@ header .hl,header .hr{display:contents}
 <div class="overlay" id="ovSettings"><div class="panel">
   <h2>Postavke</h2>
   <label>Označi moguće poteze<input type="checkbox" id="optHints"></label>
-  <label>Dozvoli vraćanje poteza<input type="checkbox" id="optUndo"></label>
   <div class="acts">
     <button class="btn ghost" id="btnInstall" hidden>Instaliraj aplikaciju</button>
     <button class="btn ghost" id="btnRestart">Nova igra od nivoa 1</button>
@@ -183,7 +179,7 @@ header .hl,header .hr{display:contents}
     <li>Igra se svih <b>10 nivoa</b>. Nivo završava kad ga očistiš, kad istekne vrijeme ili kad se špil potroši bez poteza. Bodovi koje skupiš ostaju i ideš na sljedeći nivo. Na kraju se sabere ukupan rezultat.</li>
     <li><b>Bonus za očišćen nivo:</b> 1000 + 200 za svaku kartu ostalu u špilu + 10 za svaku preostalu sekundu, pomnoženo s množiteljem nivoa: ×1 na nivou 1, ×1,25 na nivou 2… do ×3,25 na nivou 10.</li>
   </ul>
-  <p style="font-size:.75rem;opacity:.5">Verzija 2.3</p>
+  <p style="font-size:.75rem;opacity:.5">Verzija 2.4</p>
   <div class="acts"><button class="btn" id="btnCloseHelp">Jasno</button></div>
 </div></div>
 
@@ -205,7 +201,7 @@ const PENALTY = 100;  // points lost for clicking an open card that doesn't fit
 const levelTime = lv => 110 - 5*(lv-1);   // 1:50 on level 1, 5 s less each level
 const levelMult = lv => 1 + 0.25*(lv-1);  // clear bonus multiplier: x1 .. x3.25
 let levelScores = [];
-const opts = Object.assign({time:180, hints:false, undo:true}, store.get('opts', {}));
+const opts = Object.assign({time:180, hints:false}, store.get('opts', {}));
 // Highlighting of playable cards is off unless it was switched on after version 2.1
 if (store.get('optsV', 1) < 2){ opts.hints = false; store.set('opts', opts); store.set('optsV', 2); }
 let best = store.get('best', 0);
@@ -303,7 +299,7 @@ function arrange(W, H){
   return unit;
 }
 
-let S, timerId = null, history = [], faceUpSeen = new Set();
+let S, timerId = null, faceUpSeen = new Set();
 
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const r=rnd(i+1); [a[i],a[r]]=[a[r],a[i]]; } return a; }
 function newDeck(){ const d=[]; SUITS.forEach(([s,red])=>{ for(let r=1;r<=13;r++) d.push({r,s,red}); }); return shuffle(d); }
@@ -319,8 +315,8 @@ function startLevel(level, score, forced){
   }));
   // every level starts with one open card
   S = {level, table, boxes, stock:deck, waste:[deck.pop()], score, levelStart:score, combo:0, maxCombo:0, penalty:0, misses:0,
-       time:levelTime(level), timeLimit:levelTime(level), bonus:[], bonusOpen:false, undo:opts.undo, over:false, started:false, w:1, h:1};
-  history = []; faceUpSeen = new Set();
+       time:levelTime(level), timeLimit:levelTime(level), bonus:[], bonusOpen:false, over:false, started:false, w:1, h:1};
+  faceUpSeen = new Set();
   stopTimer();
   $('ovEnd').classList.remove('on');
   layoutSize(); render(true);
@@ -353,20 +349,6 @@ function startTimer(){
 }
 function stopTimer(){ clearInterval(timerId); timerId = null; }
 
-function snapshot(){
-  if (!S.undo) return;
-  history.push(JSON.stringify({gone:S.table.map(t=>t.gone), stock:S.stock, waste:S.waste, bonus:S.bonus, bonusOpen:S.bonusOpen, score:S.score, penalty:S.penalty, combo:S.combo, maxCombo:S.maxCombo}));
-  if (history.length > 200) history.shift();
-}
-function undo(){
-  if (S.over || !history.length) return;
-  const h = JSON.parse(history.pop());
-  S.table.forEach((t,i) => t.gone = h.gone[i]);
-  // penalties for wrong clicks stay even after undo
-  Object.assign(S, {stock:h.stock, waste:h.waste, bonus:h.bonus, bonusOpen:h.bonusOpen, score:h.score - S.penalty + h.penalty, combo:h.combo, maxCombo:h.maxCombo});
-  if (S.score < S.levelStart){ S.penalty -= S.levelStart - S.score; S.score = S.levelStart; }
-  render();
-}
 
 function play(i, el){
   if (S.over || !isFree(i)) return;
@@ -380,7 +362,7 @@ function play(i, el){
     if (navigator.vibrate) navigator.vibrate([20, 40, 20]);
     return;
   }
-  startTimer(); snapshot();
+  startTimer();
   const from = el.getBoundingClientRect();
   const dest = target(t.card);
   t.gone = true; S[dest].push(t.card);
@@ -395,7 +377,7 @@ function play(i, el){
 }
 function draw(){
   if (S.over || !S.stock.length) return;
-  startTimer(); snapshot();
+  startTimer();
   const from = $('stock').getBoundingClientRect();
   S.waste.push(S.stock.pop()); S.combo = 0; S.bonusOpen = false; S.bonus = [];
   render(); flyFrom(from);
@@ -504,8 +486,6 @@ function render(initial){
   $('comboRing').style.strokeDashoffset = 169.6 * (1 - Math.min(S.combo, 10)/10);
   $('comboRing').style.opacity = S.combo ? 1 : 0;
   $('combo').classList.toggle('hot', S.combo >= 5);
-  $('btnUndo').hidden = !S.undo;
-  $('btnUndo').disabled = !history.length || S.over;
   renderTimer();
 }
 function renderTimer(){
@@ -533,15 +513,14 @@ function popText(t, r, cls){
 
 // ---- Controls ----
 $('stock').addEventListener('click', draw);
-$('btnUndo').addEventListener('click', undo);
 $('btnHelp').addEventListener('click', () => $('ovHelp').classList.add('on'));
 $('btnCloseHelp').addEventListener('click', () => $('ovHelp').classList.remove('on'));
 $('btnSettings').addEventListener('click', () => {
-  $('optHints').checked = opts.hints; $('optUndo').checked = opts.undo;
+  $('optHints').checked = opts.hints;
   $('ovSettings').classList.add('on');
 });
 function saveOpts(){
-  opts.hints = $('optHints').checked; opts.undo = $('optUndo').checked;
+  opts.hints = $('optHints').checked;
   store.set('opts', opts); $('ovSettings').classList.remove('on');
 }
 $('btnCloseSettings').addEventListener('click', () => { saveOpts(); render(); });
@@ -553,7 +532,6 @@ window.addEventListener('resize', relayout);
 window.addEventListener('orientationchange', () => setTimeout(relayout, 250));
 document.addEventListener('keydown', e => {
   if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); draw(); }
-  else if ((e.key === 'z' && (e.ctrlKey || e.metaKey)) || e.key === 'u') undo();
 });
 
 // ---- PWA ----
