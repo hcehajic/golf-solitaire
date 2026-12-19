@@ -129,7 +129,7 @@ header .hl,header .hr{display:contents}
     <div class="stat"><b id="score">0</b><span>Bodovi</span></div>
   </div>
   <div class="hr">
-    <div class="stat" id="timerBox"><b id="timer">3:00</b><span>Vrijeme</span></div>
+    <div class="stat" id="timerBox"><b id="timer">1:50</b><span>Vrijeme</span></div>
     <div class="stat" id="bestBox"><b id="best">0</b><span>Rekord</span></div>
     <button class="iconbtn" id="btnSettings" aria-label="Postavke">⚙︎</button>
   </div>
@@ -159,11 +159,8 @@ header .hl,header .hr{display:contents}
 
 <div class="overlay" id="ovSettings"><div class="panel">
   <h2>Postavke</h2>
-  <label>Vrijeme po nivou
-    <select id="optTime"><option value="0">Bez tajmera</option><option value="120">2 min</option><option value="180">3 min</option><option value="300">5 min</option></select></label>
   <label>Označi moguće poteze<input type="checkbox" id="optHints"></label>
   <label>Dozvoli vraćanje poteza<input type="checkbox" id="optUndo"></label>
-  <p style="font-size:.85rem;opacity:.7">Vrijeme važi od sljedećeg nivoa.</p>
   <div class="acts">
     <button class="btn ghost" id="btnInstall" hidden>Instaliraj aplikaciju</button>
     <button class="btn ghost" id="btnRestart">Nova igra od nivoa 1</button>
@@ -180,10 +177,11 @@ header .hl,header .hr{display:contents}
     <li><b>Bonus karta:</b> kad combo dođe do 5, iz špila se otvori još jedna karta na polju BONUS, pa imaš dvije karte na koje možeš igrati. Kad okreneš špil i combo se prekine, bonus karta nestaje.</li>
     <li>Kad nemaš poteza, klikni špil da okreneš novu kartu. To prekida combo.</li>
     <li><b>Bodovi:</b> svaka karta vrijedi 100 × combo (100, 200, 300…).</li>
-    <li><b>Očišćen nivo:</b> 1000 + 200 za svaku kartu ostalu u špilu + 10 za svaku preostalu sekundu. Ima 10 nivoa, svaki s drugačijim rasporedom.</li>
-    <li>Igra završava kad se špil potroši bez poteza ili kad istekne vrijeme.</li>
+    <li><b>Vrijeme:</b> nivo 1 traje 1:50, a svaki sljedeći nivo 5 sekundi kraće (nivo 10 traje 1:05).</li>
+    <li>Igra se svih <b>10 nivoa</b>. Nivo završava kad ga očistiš, kad istekne vrijeme ili kad se špil potroši bez poteza. Bodovi koje skupiš ostaju i ideš na sljedeći nivo. Na kraju se sabere ukupan rezultat.</li>
+    <li><b>Bonus za očišćen nivo:</b> 1000 + 200 za svaku kartu ostalu u špilu + 10 za svaku preostalu sekundu, pomnoženo s množiteljem nivoa: ×1 na nivou 1, ×1,25 na nivou 2… do ×3,25 na nivou 10.</li>
   </ul>
-  <p style="font-size:.75rem;opacity:.5">Verzija 2.1</p>
+  <p style="font-size:.75rem;opacity:.5">Verzija 2.2</p>
   <div class="acts"><button class="btn" id="btnCloseHelp">Jasno</button></div>
 </div></div>
 
@@ -201,6 +199,9 @@ const store = {
   set(k, v){ try{ localStorage.setItem('golf.'+k, JSON.stringify(v)); }catch{} }
 };
 const BONUS_AT = 5;
+const levelTime = lv => 110 - 5*(lv-1);   // 1:50 on level 1, 5 s less each level
+const levelMult = lv => 1 + 0.25*(lv-1);  // clear bonus multiplier: x1 .. x3.25
+let levelScores = [];
 const opts = Object.assign({time:180, hints:false, undo:true}, store.get('opts', {}));
 // Highlighting of playable cards is off unless it was switched on after version 2.1
 if (store.get('optsV', 1) < 2){ opts.hints = false; store.set('opts', opts); store.set('optsV', 2); }
@@ -315,13 +316,13 @@ function startLevel(level, score, forced){
   }));
   // every level starts with one open card
   S = {level, table, boxes, stock:deck, waste:[deck.pop()], score, levelStart:score, combo:0, maxCombo:0,
-       time:opts.time, timeLimit:opts.time, bonus:[], bonusOpen:false, undo:opts.undo, over:false, started:false, w:1, h:1};
+       time:levelTime(level), timeLimit:levelTime(level), bonus:[], bonusOpen:false, undo:opts.undo, over:false, started:false, w:1, h:1};
   history = []; faceUpSeen = new Set();
   stopTimer();
   $('ovEnd').classList.remove('on');
   layoutSize(); render(true);
 }
-function newGame(){ startLevel(1, 0); }
+function newGame(){ levelScores = []; startLevel(1, 0); }
 
 const isFree = i => !S.table[i].gone && S.table[i].cover.every(j => S.table[j].gone);
 function fits(c, t){
@@ -395,27 +396,32 @@ function endLevel(won, reason){
   if (S.over) return;
   S.over = true; stopTimer();
   const left = S.table.filter(t=>!t.gone).length;
-  const rows = [['Skinute karte', (S.table.length-left)+' / '+S.table.length], ['Najveći combo', S.maxCombo], ['Bodovi u nivou', S.score - S.levelStart]];
+  const rows = [['Skinute karte', (S.table.length-left)+' / '+S.table.length], ['Najveći combo', S.maxCombo], ['Bodovi za karte', S.score - S.levelStart]];
   if (won){
-    const b1 = 1000, b2 = S.stock.length*200, b3 = S.timeLimit ? S.time*10 : 0;
-    rows.push(['Bonus: očišćen nivo', '+'+b1], ['Bonus: karte u špilu ('+S.stock.length+')', '+'+b2]);
-    if (S.timeLimit) rows.push(['Bonus: vrijeme ('+S.time+' s)', '+'+b3]);
+    const m = levelMult(S.level), ms = String(m).replace('.', ',');
+    const b1 = Math.round(1000*m), b2 = Math.round(S.stock.length*200*m), b3 = Math.round(S.time*10*m);
+    rows.push(['Bonus: očišćen nivo (×'+ms+')', '+'+b1], ['Bonus: karte u špilu ('+S.stock.length+')', '+'+b2], ['Bonus: vrijeme ('+S.time+' s)', '+'+b3]);
     S.score += b1+b2+b3;
   }
-  rows.push(['Ukupno', S.score]);
-  const finished = !won || S.level === LEVELS;
-  $('endTitle').textContent = won ? (S.level === LEVELS ? 'Svih 10 nivoa pređeno! 🏆' : 'Nivo '+S.level+' očišćen!') : reason;
+  rows.push(['Nivo '+S.level+' ukupno', S.score - S.levelStart]);
+  levelScores[S.level-1] = {pts:S.score - S.levelStart, won};
+  const finished = S.level === LEVELS;
+  if (finished){
+    rows.push(['', '']);
+    for (let i = 0; i < LEVELS; i++){ const v = levelScores[i] || {pts:0}; rows.push(['Nivo '+(i+1)+(v.won ? ' ✓' : ''), v.pts]); }
+  }
+  rows.push([finished ? 'Ukupan rezultat' : 'Ukupno do sada', S.score]);
+  $('endTitle').textContent = finished ? 'Kraj igre! 🏆' : won ? 'Nivo '+S.level+' očišćen!' : reason + ' · Nivo '+S.level;
   $('endRows').innerHTML = rows.map(([k,v],i) => `<div class="row"${i===rows.length-1?' style="font-size:1.15rem"':''}><span>${k}</span><b>${v}</b></div>`).join('');
   let msg = '';
   if (finished){
-    const pre = won ? '' : 'Stigao si do nivoa '+S.level+'. ';
-    msg = pre + 'Rekord: '+best;
-    if (S.score > best){ best = S.score; store.set('best', best); msg = pre + '<span class="newbest">Novi rekord!</span>'; }
+    msg = 'Rekord: '+best;
+    if (S.score > best){ best = S.score; store.set('best', best); msg = '<span class="newbest">Novi rekord!</span>'; }
   }
   $('endBest').innerHTML = msg;
   const acts = $('endActs'); acts.textContent = '';
   const mk = (txt, cls, fn) => { const b = document.createElement('button'); b.className = cls; b.textContent = txt; b.onclick = fn; acts.appendChild(b); };
-  if (won && S.level < LEVELS) mk('Sljedeći nivo →', 'btn', () => startLevel(S.level+1, S.score));
+  if (!finished) mk('Sljedeći nivo →', 'btn', () => startLevel(S.level+1, S.score));
   else mk('Nova igra', 'btn', newGame);
   render();
   setTimeout(() => $('ovEnd').classList.add('on'), won ? 500 : 700);
@@ -517,16 +523,14 @@ $('btnUndo').addEventListener('click', undo);
 $('btnHelp').addEventListener('click', () => $('ovHelp').classList.add('on'));
 $('btnCloseHelp').addEventListener('click', () => $('ovHelp').classList.remove('on'));
 $('btnSettings').addEventListener('click', () => {
-  $('optTime').value = String(opts.time);
   $('optHints').checked = opts.hints; $('optUndo').checked = opts.undo;
   $('ovSettings').classList.add('on');
 });
 function saveOpts(){
-  opts.time = +$('optTime').value;
   opts.hints = $('optHints').checked; opts.undo = $('optUndo').checked;
   store.set('opts', opts); $('ovSettings').classList.remove('on');
 }
-$('btnCloseSettings').addEventListener('click', () => { saveOpts(); if (!S.started) startLevel(S.level, S.levelStart); else render(); });
+$('btnCloseSettings').addEventListener('click', () => { saveOpts(); render(); });
 $('btnRestart').addEventListener('click', () => { saveOpts(); newGame(); });
 $('btnResetBest').addEventListener('click', () => { best = 0; store.set('best', 0); render(); });
 let rz = 0;
