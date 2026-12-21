@@ -527,8 +527,16 @@ function endLevel(won, reason){
 
 // ---- Multiplayer: rooms in Firebase Firestore ----
 // rooms/{CODE} = {host, state:'lobby'|'playing', seed, created}
-// rooms/{CODE}/players/{pid} = {name, joined, total, done, levels[], left}
-const FB_CONFIG = null;   // filled in from the Firebase console
+//   players: {pid: {name, joined, total, done, levels[], left}}  (kept in the room document, so one listener sees everything)
+// Web config of the golf-solitaire Firebase project (public by design; access is limited by the Firestore rules)
+const FB_CONFIG = {
+  apiKey: 'AIzaSyBIDHXv8hA500xj2-pO3Pm97hWLty9xdbw',
+  authDomain: 'golf-solitaire-ab2dd.firebaseapp.com',
+  projectId: 'golf-solitaire-ab2dd',
+  storageBucket: 'golf-solitaire-ab2dd.firebasestorage.app',
+  messagingSenderId: '918313564495',
+  appId: '1:918313564495:web:e68e781009bcfe99842d3a'
+};
 const FB_SDK = 'https://www.gstatic.com/firebasejs/13.5.1/';
 const MAX_PLAYERS = 5, CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 let fbReady = null;
@@ -537,17 +545,17 @@ function firebaseNet(){
     .then(([a, f]) => ({f, db: f.getFirestore(a.initializeApp(FB_CONFIG))}))
     .catch(e => { fbReady = null; throw e; }));
   const room = (f, db, code) => f.doc(db, 'rooms', code);
-  const pl = (f, db, code, pid) => pid ? f.doc(db, 'rooms', code, 'players', pid) : f.collection(db, 'rooms', code, 'players');
+  const plist = d => Object.entries((d && d.players) || {}).map(([id, p]) => ({id, ...p}));
   return {
     async getRoom(code){ const {f, db} = await fb(); const d = await f.getDoc(room(f, db, code)); return d.exists() ? d.data() : null; },
     async setRoom(code, data){ const {f, db} = await fb(); await f.setDoc(room(f, db, code), data, {merge: true}); },
-    async listPlayers(code){ const {f, db} = await fb(); const q = await f.getDocs(pl(f, db, code)); return q.docs.map(d => ({id: d.id, ...d.data()})); },
-    async setPlayer(code, pid, data){ const {f, db} = await fb(); await f.setDoc(pl(f, db, code, pid), data, {merge: true}); },
+    async listPlayers(code){ const {f, db} = await fb(); const d = await f.getDoc(room(f, db, code)); return plist(d.exists() ? d.data() : null); },
+    async setPlayer(code, pid, data){ const {f, db} = await fb(); await f.setDoc(room(f, db, code), {players: {[pid]: data}}, {merge: true}); },
     watchRoom(code, cb){ let un = null, dead = false;
       fb().then(({f, db}) => { if (!dead) un = f.onSnapshot(room(f, db, code), d => cb(d.exists() ? d.data() : null)); });
       return () => { dead = true; if (un) un(); }; },
     watchPlayers(code, cb){ let un = null, dead = false;
-      fb().then(({f, db}) => { if (!dead) un = f.onSnapshot(pl(f, db, code), q => cb(q.docs.map(d => ({id: d.id, ...d.data()})))); });
+      fb().then(({f, db}) => { if (!dead) un = f.onSnapshot(room(f, db, code), d => cb(plist(d.exists() ? d.data() : null))); });
       return () => { dead = true; if (un) un(); }; }
   };
 }
