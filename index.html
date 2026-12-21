@@ -99,6 +99,21 @@ header{position:relative;z-index:2;width:100%;max-width:760px;margin:0 auto;disp
 .home .btn small{display:block;font-size:.8rem;font-weight:600;opacity:.85;margin-top:2px}
 .home .btn.ghost.alt{background:rgba(255,255,255,.15)}
 [hidden]{display:none!important}
+.home .btn:disabled{opacity:.55;cursor:default}
+.home input{width:100%;box-sizing:border-box;font-size:1.2rem;padding:12px 14px;border-radius:14px;border:0;margin:6px 0;text-align:center;font-weight:700}
+.home input.code{text-transform:uppercase;letter-spacing:.3em;font-size:1.5rem}
+.home .or{opacity:.6;margin:10px 0 4px;font-size:.9rem}
+.home .err{color:#ffb0b0;min-height:1.3em;margin:6px 0;font-size:.95rem}
+.home .bigcode{font-size:2.8rem;font-weight:900;letter-spacing:.25em;color:var(--gold);margin:4px 0 2px;user-select:all}
+.home .plist{background:rgba(255,255,255,.1);border-radius:14px;padding:8px 14px;margin:14px 0;text-align:left}
+.home .plist div{padding:7px 0;border-bottom:1px solid rgba(255,255,255,.12);display:flex;justify-content:space-between}
+.home .plist div:last-child{border-bottom:0}
+.home .plist i{opacity:.65;font-style:normal;font-size:.85rem}
+.home .wait{opacity:.8;margin:12px 0}
+.stand{margin-top:12px}
+.stand h3{margin:0 0 4px;font-size:1rem}
+.stand .row.me{background:#fff4e6;font-weight:700}
+.stand .row span i{font-style:normal;opacity:.6;font-size:.85em;margin-left:6px}
 .newbest{color:#d06a00;font-weight:800}
 #play{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 header .hl,header .hr{display:contents}
@@ -168,13 +183,38 @@ header .hl,header .hr{display:contents}
   <div class="hbest">Rekord<b id="homeBest">0</b></div>
   <button class="btn" id="btnResume" hidden>Nastavi<small id="resumeInfo"></small></button>
   <button class="btn" id="btnPlay">Igraj</button>
+  <button class="btn ghost" id="btnMulti">👥 Multiplayer</button>
   <button class="btn ghost" id="btnHomeHelp">Pravila</button>
+</div></div>
+
+<div class="overlay home" id="ovMulti"><div class="hbox">
+  <h1>Multi<span>player</span></h1>
+  <p class="sub">Do 5 igrača · isti špil za sve</p>
+  <input id="mpName" maxlength="14" placeholder="Tvoje ime" autocomplete="nickname">
+  <button class="btn" id="btnCreate">Napravi sobu</button>
+  <div class="or">ili uđi u sobu prijatelja</div>
+  <input id="mpCode" class="code" maxlength="5" placeholder="KOD" autocomplete="off" autocapitalize="characters" spellcheck="false">
+  <button class="btn" id="btnJoin">Uđi u sobu</button>
+  <div class="err" id="mpErr"></div>
+  <button class="btn ghost" id="btnMultiBack">Nazad</button>
+</div></div>
+
+<div class="overlay home" id="ovLobby"><div class="hbox">
+  <p class="sub" style="margin:0">Kod sobe</p>
+  <div class="bigcode" id="lobbyCode"></div>
+  <p class="sub">Pošalji kod prijateljima da uđu</p>
+  <div class="plist" id="lobbyPlayers"></div>
+  <button class="btn" id="btnStartMp">Počni igru</button>
+  <div class="wait" id="lobbyWait">Čekamo da domaćin pokrene igru…</div>
+  <div class="err" id="lobbyErr"></div>
+  <button class="btn ghost" id="btnLeave">Izađi iz sobe</button>
 </div></div>
 
 <div class="overlay" id="ovEnd"><div class="panel">
   <h2 id="endTitle">Kraj igre</h2>
   <div id="endRows"></div>
   <p id="endBest"></p>
+  <div class="stand" id="endStand" hidden></div>
   <div class="acts" id="endActs"></div>
 </div></div>
 
@@ -201,10 +241,11 @@ header .hl,header .hr{display:contents}
     <li><b>Penal:</b> klik na otvorenu kartu koja ne ide na kartu dolje oduzima 100 bodova (bodovi u nivou ne mogu pasti ispod nule).</li>
     <li><b>Vrijeme:</b> kreće čim se nivo pojavi (dok su otvorena pravila ili postavke, stoji). Nivo 1 traje 1:50, a svaki sljedeći nivo 5 sekundi kraće (nivo 10 traje 1:05).</li>
     <li>Igra se svih <b>10 nivoa</b>. Nivo završava kad ga očistiš, kad istekne vrijeme ili kad se špil potroši bez poteza. Bodovi koje skupiš ostaju i ideš na sljedeći nivo. Na kraju se sabere ukupan rezultat.</li>
-    <li><b>Pauza:</b> na kraju svakog nivoa možeš stisnuti <b>⏸ Pauza</b>. Igra se sačuva, a kad je sljedeći put otvoriš, na početnom ekranu stisni <b>Nastavi</b> i igraš dalje od sljedećeg nivoa s istim bodovima.</li>
+    <li><b>Multiplayer:</b> jedan igrač napravi sobu i dobije kod od 5 slova, ostali (do 4) unesu taj kod. Kad domaćin stisne Počni, svi igraju istih 10 nivoa s istim kartama. Na kraju svakog nivoa vidiš poredak i do kojeg je nivoa ko stigao, a na kraju konačni poredak.</li>
+  <li><b>Pauza:</b> na kraju svakog nivoa možeš stisnuti <b>⏸ Pauza</b>. Igra se sačuva, a kad je sljedeći put otvoriš, na početnom ekranu stisni <b>Nastavi</b> i igraš dalje od sljedećeg nivoa s istim bodovima.</li>
   <li><b>Bonus za očišćen nivo:</b> 1000 + 200 za svaku kartu ostalu u špilu + 10 za svaku preostalu sekundu, pomnoženo s množiteljem nivoa: ×1 na nivou 1, ×1,25 na nivou 2… do ×3,25 na nivou 10.</li>
   </ul>
-  <p style="font-size:.75rem;opacity:.5">Verzija 2.7</p>
+  <p style="font-size:.75rem;opacity:.5">Verzija 3.0</p>
   <div class="acts"><button class="btn" id="btnCloseHelp">Jasno</button></div>
 </div></div>
 
@@ -215,7 +256,13 @@ const R = 1.4, ROW = 0.7, LEVELS = 10, GAP = 0.35;
 const SUITS = [['♠',0],['♥',1],['♦',1],['♣',0]];
 const LABEL = [null,'A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 const $ = id => document.getElementById(id);
-const rnd = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+// In multiplayer every player gets the same cards and layouts: a level is dealt from a seed shared by the room
+let seeded = null;
+const rnd = n => (seeded ? seeded() : crypto.getRandomValues(new Uint32Array(1))[0]) % n;
+const seededRng = str => { let h = 1779033703 ^ str.length;
+  for (let i = 0; i < str.length; i++){ h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+  let a = h >>> 0;
+  return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return (t ^ t >>> 14) >>> 0; }; };
 const pick = a => a[rnd(a.length)];
 const store = {
   get(k, d){ try{ const v = localStorage.getItem('golf.'+k); return v === null ? d : JSON.parse(v); }catch{ return d; } },
@@ -324,14 +371,16 @@ function arrange(W, H){
   return unit;
 }
 
-let S, timerId = null, faceUpSeen = new Set();
+let S, timerId = null, faceUpSeen = new Set(), MP = null;
 
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const r=rnd(i+1); [a[i],a[r]]=[a[r],a[i]]; } return a; }
 function newDeck(){ const d=[]; SUITS.forEach(([s,red])=>{ for(let r=1;r<=13;r++) d.push({r,s,red}); }); return shuffle(d); }
 
 function startLevel(level, score, forced, wait){
+  seeded = MP && MP.seed ? seededRng(MP.seed + ':' + level) : null;
   const deck = newDeck();
   const shapes = forced || layoutFor(level);
+  seeded = null;
   const table = [];
   const boxes = shapes.map(norm);
   shapes.forEach((sh, g) => sh.forEach(p => table.push({g, lx:p.x, ly:p.y, x:0, y:0, z:p.z, rot:p.rot||0, card:deck.pop(), gone:false, cover:[]})));
@@ -362,6 +411,7 @@ function resumeGame(){
   startLevel(sv.level, sv.score);
 }
 function showHome(){
+  leaveRoom();
   stopTimer(); newGame(true);
   $('homeBest').textContent = best;
   const sv = store.get('saved', null);
@@ -369,7 +419,7 @@ function showHome(){
   $('btnPlay').textContent = sv ? 'Nova igra' : 'Igraj';
   $('btnPlay').classList.toggle('ghost', !!sv); $('btnPlay').classList.toggle('alt', !!sv);
   if (sv) $('resumeInfo').textContent = 'Nivo '+sv.level+' od '+LEVELS+' · '+sv.score+' bodova';
-  ['ovEnd','ovSettings','ovHelp'].forEach(id => $(id).classList.remove('on'));
+  ['ovEnd','ovSettings','ovHelp','ovMulti','ovLobby'].forEach(id => $(id).classList.remove('on'));
   $('ovHome').classList.add('on');
 }
 
@@ -465,12 +515,158 @@ function endLevel(won, reason){
     if (S.score > best){ best = S.score; store.set('best', best); msg = '<span class="newbest">Novi rekord!</span>'; }
   }
   $('endBest').innerHTML = msg;
+  if (MP){ mpReport(finished); renderStandings(); }
   const acts = $('endActs'); acts.textContent = '';
   const mk = (txt, cls, fn) => { const b = document.createElement('button'); b.className = cls; b.textContent = txt; b.onclick = fn; acts.appendChild(b); };
-  if (!finished){ mk('⏸ Pauza', 'btn ghost', pauseGame); mk('Sljedeći nivo →', 'btn', () => startLevel(S.level+1, S.score)); }
+  if (!finished){ if (!MP) mk('⏸ Pauza', 'btn ghost', pauseGame); mk('Sljedeći nivo →', 'btn', () => startLevel(S.level+1, S.score)); }
+  else if (MP) mk('Početni ekran', 'btn', showHome);
   else { mk('Početni ekran', 'btn ghost', showHome); mk('Nova igra', 'btn', () => newGame()); }
   render();
   setTimeout(() => $('ovEnd').classList.add('on'), won ? 500 : 700);
+}
+
+// ---- Multiplayer: rooms in Firebase Firestore ----
+// rooms/{CODE} = {host, state:'lobby'|'playing', seed, created}
+//   players: {pid: {name, joined, total, done, levels[], left}}  (kept in the room document, so one listener sees everything)
+// Web config of the golf-solitaire Firebase project (public by design; access is limited by the Firestore rules)
+const FB_CONFIG = {
+  apiKey: 'AIzaSyBIDHXv8hA500xj2-pO3Pm97hWLty9xdbw',
+  authDomain: 'golf-solitaire-ab2dd.firebaseapp.com',
+  projectId: 'golf-solitaire-ab2dd',
+  storageBucket: 'golf-solitaire-ab2dd.firebasestorage.app',
+  messagingSenderId: '918313564495',
+  appId: '1:918313564495:web:e68e781009bcfe99842d3a'
+};
+const FB_SDK = 'https://www.gstatic.com/firebasejs/13.5.1/';
+const MAX_PLAYERS = 5, CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+let fbReady = null;
+function firebaseNet(){
+  const fb = () => fbReady || (fbReady = Promise.all([import(FB_SDK+'firebase-app.js'), import(FB_SDK+'firebase-firestore.js')])
+    .then(([a, f]) => ({f, db: f.getFirestore(a.initializeApp(FB_CONFIG))}))
+    .catch(e => { fbReady = null; throw e; }));
+  const room = (f, db, code) => f.doc(db, 'rooms', code);
+  const plist = d => Object.entries((d && d.players) || {}).map(([id, p]) => ({id, ...p}));
+  return {
+    async getRoom(code){ const {f, db} = await fb(); const d = await f.getDoc(room(f, db, code)); return d.exists() ? d.data() : null; },
+    async setRoom(code, data){ const {f, db} = await fb(); await f.setDoc(room(f, db, code), data, {merge: true}); },
+    async listPlayers(code){ const {f, db} = await fb(); const d = await f.getDoc(room(f, db, code)); return plist(d.exists() ? d.data() : null); },
+    async setPlayer(code, pid, data){ const {f, db} = await fb(); await f.setDoc(room(f, db, code), {players: {[pid]: data}}, {merge: true}); },
+    watchRoom(code, cb){ let un = null, dead = false;
+      fb().then(({f, db}) => { if (!dead) un = f.onSnapshot(room(f, db, code), d => cb(d.exists() ? d.data() : null)); });
+      return () => { dead = true; if (un) un(); }; },
+    watchPlayers(code, cb){ let un = null, dead = false;
+      fb().then(({f, db}) => { if (!dead) un = f.onSnapshot(room(f, db, code), d => cb(plist(d.exists() ? d.data() : null))); });
+      return () => { dead = true; if (un) un(); }; }
+  };
+}
+const net = window.__golfNet || (FB_CONFIG ? firebaseNet() : null);
+const myId = (() => { let id = store.get('pid', null); if (!id){ id = Array.from({length: 16}, () => CODE_CHARS[rnd(CODE_CHARS.length)]).join(''); store.set('pid', id); } return id; })();
+const esc = t => String(t).replace(/[&<>"']/g, ch => '&#'+ch.charCodeAt(0)+';');
+const netErr = e => (navigator.onLine === false ? 'Nema interneta.' : 'Greška u vezi sa serverom. Pokušaj ponovo.');
+
+function openMulti(){
+  $('mpErr').textContent = net ? '' : 'Multiplayer još nije uključen.';
+  $('mpName').value = store.get('name', '');
+  $('ovHome').classList.remove('on'); $('ovMulti').classList.add('on');
+}
+function myName(){
+  const n = $('mpName').value.trim().slice(0, 14);
+  if (!n){ $('mpErr').textContent = 'Upiši svoje ime.'; $('mpName').focus(); return null; }
+  store.set('name', n); return n;
+}
+async function busy(btn, fn){ if (btn.disabled) return; btn.disabled = true; try { await fn(); } finally { btn.disabled = false; } }
+async function createRoom(){
+  const name = myName(); if (!name || !net) return;
+  $('mpErr').textContent = '';
+  try {
+    let code;
+    for (let i = 0; i < 8; i++){ code = Array.from({length: 5}, () => CODE_CHARS[rnd(CODE_CHARS.length)]).join(''); if (!(await net.getRoom(code))) break; }
+    const seed = Array.from({length: 12}, () => CODE_CHARS[rnd(CODE_CHARS.length)]).join('');
+    await net.setRoom(code, {host: myId, state: 'lobby', seed, created: Date.now()});
+    await net.setPlayer(code, myId, {name, joined: Date.now(), total: 0, done: 0, levels: [], left: false});
+    enterRoom(code, seed);
+  } catch(e){ $('mpErr').textContent = netErr(e); }
+}
+async function joinRoom(){
+  const name = myName(); if (!name || !net) return;
+  const code = $('mpCode').value.trim().toUpperCase();
+  if (code.length !== 5){ $('mpErr').textContent = 'Kod ima 5 znakova.'; return; }
+  $('mpErr').textContent = '';
+  try {
+    const room = await net.getRoom(code);
+    if (!room){ $('mpErr').textContent = 'Ne postoji soba s tim kodom.'; return; }
+    const players = (await net.listPlayers(code)).filter(p => !p.left);
+    const already = players.some(p => p.id === myId);
+    if (room.state !== 'lobby'){ $('mpErr').textContent = 'Igra u toj sobi je već počela.'; return; }
+    if (!already && players.length >= MAX_PLAYERS){ $('mpErr').textContent = 'Soba je puna (najviše 5 igrača).'; return; }
+    if (!already) await net.setPlayer(code, myId, {name, joined: Date.now(), total: 0, done: 0, levels: [], left: false});
+    enterRoom(code, room.seed);
+  } catch(e){ $('mpErr').textContent = netErr(e); }
+}
+function enterRoom(code, seed){
+  leaveRoom();
+  MP = {code, seed, players: [], room: null, started: false, unsub: []};
+  $('lobbyCode').textContent = code; $('lobbyErr').textContent = '';
+  $('ovMulti').classList.remove('on'); $('ovLobby').classList.add('on');
+  renderLobby();
+  MP.unsub.push(net.watchPlayers(code, list => {
+    if (!MP || MP.code !== code) return;
+    MP.players = list; renderLobby(); renderStandings();
+  }));
+  MP.unsub.push(net.watchRoom(code, room => {
+    if (!MP || MP.code !== code || !room) return;
+    MP.room = room; renderLobby();
+    if (room.state === 'playing' && !MP.started){
+      MP.started = true;
+      $('ovLobby').classList.remove('on');
+      levelScores = []; startLevel(1, 0);
+    }
+  }));
+}
+function leaveRoom(){
+  if (!MP) return;
+  const m = MP; MP = null;
+  m.unsub.forEach(u => u());
+  if (!(m.started && S && S.over && S.level === LEVELS)) net.setPlayer(m.code, myId, {left: true}).catch(() => {});
+  $('endStand').hidden = true;
+}
+function renderLobby(){
+  if (!MP) return;
+  const list = MP.players.filter(p => !p.left).sort((a, b) => a.joined - b.joined);
+  const host = MP.room && MP.room.host;
+  $('lobbyPlayers').innerHTML = list.map(p => `<div><span>${esc(p.name)}${p.id === myId ? ' (ti)' : ''}</span><i>${p.id === host ? 'domaćin' : ''}</i></div>`).join('')
+    + `<div><i>${list.length} / ${MAX_PLAYERS} igrača</i><i></i></div>`;
+  const amHost = host === myId;
+  $('btnStartMp').hidden = !amHost;
+  $('btnStartMp').disabled = list.length < 2;
+  $('btnStartMp').textContent = list.length < 2 ? 'Čeka se još igrača…' : 'Počni igru ('+list.length+' igrača)';
+  $('lobbyWait').hidden = amHost;
+}
+async function startMp(){
+  if (!MP) return;
+  try { await net.setRoom(MP.code, {state: 'playing', started: Date.now()}); }
+  catch(e){ $('lobbyErr').textContent = netErr(e); }
+}
+function mpReport(finished){
+  if (!MP) return;
+  const levels = Array.from({length: LEVELS}, (_, i) => levelScores[i] ? levelScores[i].pts : null).slice(0, S.level);
+  const me = MP.players.find(p => p.id === myId);
+  if (me) Object.assign(me, {total: S.score, done: S.level, levels});
+  net.setPlayer(MP.code, myId, {total: S.score, done: S.level, levels, finished, at: Date.now()}).catch(() => {});
+}
+function renderStandings(){
+  const box = $('endStand');
+  if (!MP || !S || !S.over){ box.hidden = true; return; }
+  const list = MP.players.filter(p => !p.left || p.done).slice().sort((a, b) => (b.total||0) - (a.total||0) || (b.done||0) - (a.done||0));
+  const final = S.level === LEVELS, medal = ['🥇','🥈','🥉'];
+  const waiting = list.filter(p => (p.done||0) < LEVELS && !p.left).length;
+  box.innerHTML = `<h3>${final ? 'Konačni poredak' : 'Poredak'}</h3>` + list.map((p, i) => {
+    const where = p.left && (p.done||0) < LEVELS ? 'izašao' : (p.done||0) >= LEVELS ? 'završio' : (p.done||0)+'/'+LEVELS+' nivoa';
+    return `<div class="row${p.id === myId ? ' me' : ''}"><span>${final && i < 3 ? medal[i] : (i+1)+'.'} ${esc(p.name)}<i>${where}</i></span><b>${p.total||0}</b></div>`;
+  }).join('') + (final && waiting ? `<p style="font-size:.85rem;opacity:.7">Još igra: ${waiting}. Poredak se sam osvježava.</p>` : '');
+  // at the end the ranking comes first, before the per-level points
+  if (final) $('endTitle').after(box); else $('endBest').after(box);
+  box.hidden = false;
 }
 
 // ---- Rendering ----
@@ -566,6 +762,7 @@ $('stock').addEventListener('click', draw);
 $('btnHelp').addEventListener('click', () => $('ovHelp').classList.add('on'));
 $('btnCloseHelp').addEventListener('click', () => $('ovHelp').classList.remove('on'));
 $('btnSettings').addEventListener('click', () => {
+  $('btnRestart').hidden = !!MP;
   $('optHints').checked = opts.hints;
   $('ovSettings').classList.add('on');
 });
@@ -578,6 +775,13 @@ $('btnRestart').addEventListener('click', () => { saveOpts(); newGame(); });
 $('btnHome').addEventListener('click', () => { saveOpts(); showHome(); });
 $('btnPlay').addEventListener('click', () => { $('ovHome').classList.remove('on'); newGame(); });
 $('btnResume').addEventListener('click', resumeGame);
+$('btnMulti').addEventListener('click', openMulti);
+$('btnMultiBack').addEventListener('click', () => { $('ovMulti').classList.remove('on'); $('ovHome').classList.add('on'); });
+$('btnCreate').addEventListener('click', e => busy(e.target, createRoom));
+$('btnJoin').addEventListener('click', e => busy(e.target, joinRoom));
+$('mpCode').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnJoin').click(); });
+$('btnStartMp').addEventListener('click', e => busy(e.target, startMp));
+$('btnLeave').addEventListener('click', showHome);
 $('btnHomeHelp').addEventListener('click', () => $('ovHelp').classList.add('on'));
 $('btnResetBest').addEventListener('click', () => { best = 0; store.set('best', 0); render(); });
 let rz = 0;
@@ -585,6 +789,7 @@ const relayout = () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(()
 window.addEventListener('resize', relayout);
 window.addEventListener('orientationchange', () => setTimeout(relayout, 250));
 document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
   if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); draw(); }
 });
 
