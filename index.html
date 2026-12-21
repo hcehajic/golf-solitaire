@@ -96,6 +96,9 @@ header{position:relative;z-index:2;width:100%;max-width:760px;margin:0 auto;disp
 .home .hbest b{color:var(--gold);font-size:1.4rem;display:block}
 .home .btn{display:block;width:100%;margin:10px 0;padding:16px;font-size:1.3rem;border-radius:16px}
 .home .btn.ghost{background:rgba(255,255,255,.15);color:#fff;font-size:1rem;padding:12px}
+.home .btn small{display:block;font-size:.8rem;font-weight:600;opacity:.85;margin-top:2px}
+.home .btn.ghost.alt{background:rgba(255,255,255,.15)}
+[hidden]{display:none!important}
 .newbest{color:#d06a00;font-weight:800}
 #play{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 header .hl,header .hr{display:contents}
@@ -163,6 +166,7 @@ header .hl,header .hr{display:contents}
   <h1>Golf <span>Solitaire</span></h1>
   <p class="sub">10 nivoa · vrijeme kreće čim počneš</p>
   <div class="hbest">Rekord<b id="homeBest">0</b></div>
+  <button class="btn" id="btnResume" hidden>Nastavi<small id="resumeInfo"></small></button>
   <button class="btn" id="btnPlay">Igraj</button>
   <button class="btn ghost" id="btnHomeHelp">Pravila</button>
 </div></div>
@@ -197,9 +201,10 @@ header .hl,header .hr{display:contents}
     <li><b>Penal:</b> klik na otvorenu kartu koja ne ide na kartu dolje oduzima 100 bodova (bodovi u nivou ne mogu pasti ispod nule).</li>
     <li><b>Vrijeme:</b> kreće čim se nivo pojavi (dok su otvorena pravila ili postavke, stoji). Nivo 1 traje 1:50, a svaki sljedeći nivo 5 sekundi kraće (nivo 10 traje 1:05).</li>
     <li>Igra se svih <b>10 nivoa</b>. Nivo završava kad ga očistiš, kad istekne vrijeme ili kad se špil potroši bez poteza. Bodovi koje skupiš ostaju i ideš na sljedeći nivo. Na kraju se sabere ukupan rezultat.</li>
-    <li><b>Bonus za očišćen nivo:</b> 1000 + 200 za svaku kartu ostalu u špilu + 10 za svaku preostalu sekundu, pomnoženo s množiteljem nivoa: ×1 na nivou 1, ×1,25 na nivou 2… do ×3,25 na nivou 10.</li>
+    <li><b>Pauza:</b> na kraju svakog nivoa možeš stisnuti <b>⏸ Pauza</b>. Igra se sačuva, a kad je sljedeći put otvoriš, na početnom ekranu stisni <b>Nastavi</b> i igraš dalje od sljedećeg nivoa s istim bodovima.</li>
+  <li><b>Bonus za očišćen nivo:</b> 1000 + 200 za svaku kartu ostalu u špilu + 10 za svaku preostalu sekundu, pomnoženo s množiteljem nivoa: ×1 na nivou 1, ×1,25 na nivou 2… do ×3,25 na nivou 10.</li>
   </ul>
-  <p style="font-size:.75rem;opacity:.5">Verzija 2.6</p>
+  <p style="font-size:.75rem;opacity:.5">Verzija 2.7</p>
   <div class="acts"><button class="btn" id="btnCloseHelp">Jasno</button></div>
 </div></div>
 
@@ -342,10 +347,28 @@ function startLevel(level, score, forced, wait){
   layoutSize(); render(true);
   if (!wait) startTimer();   // time runs as soon as the level appears
 }
-function newGame(wait){ levelScores = []; startLevel(1, 0, null, wait); }
+function newGame(wait){ if (!wait) store.set('saved', null); levelScores = []; startLevel(1, 0, null, wait); }
+// Pause between levels: remember the next level, the score and the points per level
+function pauseGame(){
+  store.set('saved', {level:S.level+1, score:S.score, levelScores});
+  showHome();
+}
+function resumeGame(){
+  const sv = store.get('saved', null);
+  if (!sv) return newGame();
+  store.set('saved', null);
+  levelScores = sv.levelScores || [];
+  $('ovHome').classList.remove('on');
+  startLevel(sv.level, sv.score);
+}
 function showHome(){
   stopTimer(); newGame(true);
   $('homeBest').textContent = best;
+  const sv = store.get('saved', null);
+  $('btnResume').hidden = !sv;
+  $('btnPlay').textContent = sv ? 'Nova igra' : 'Igraj';
+  $('btnPlay').classList.toggle('ghost', !!sv); $('btnPlay').classList.toggle('alt', !!sv);
+  if (sv) $('resumeInfo').textContent = 'Nivo '+sv.level+' od '+LEVELS+' · '+sv.score+' bodova';
   ['ovEnd','ovSettings','ovHelp'].forEach(id => $(id).classList.remove('on'));
   $('ovHome').classList.add('on');
 }
@@ -444,7 +467,7 @@ function endLevel(won, reason){
   $('endBest').innerHTML = msg;
   const acts = $('endActs'); acts.textContent = '';
   const mk = (txt, cls, fn) => { const b = document.createElement('button'); b.className = cls; b.textContent = txt; b.onclick = fn; acts.appendChild(b); };
-  if (!finished) mk('Sljedeći nivo →', 'btn', () => startLevel(S.level+1, S.score));
+  if (!finished){ mk('⏸ Pauza', 'btn ghost', pauseGame); mk('Sljedeći nivo →', 'btn', () => startLevel(S.level+1, S.score)); }
   else { mk('Početni ekran', 'btn ghost', showHome); mk('Nova igra', 'btn', () => newGame()); }
   render();
   setTimeout(() => $('ovEnd').classList.add('on'), won ? 500 : 700);
@@ -554,6 +577,7 @@ $('btnCloseSettings').addEventListener('click', () => { saveOpts(); render(); })
 $('btnRestart').addEventListener('click', () => { saveOpts(); newGame(); });
 $('btnHome').addEventListener('click', () => { saveOpts(); showHome(); });
 $('btnPlay').addEventListener('click', () => { $('ovHome').classList.remove('on'); newGame(); });
+$('btnResume').addEventListener('click', resumeGame);
 $('btnHomeHelp').addEventListener('click', () => $('ovHelp').classList.add('on'));
 $('btnResetBest').addEventListener('click', () => { best = 0; store.set('best', 0); render(); });
 let rz = 0;
