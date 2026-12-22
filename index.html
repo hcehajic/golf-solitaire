@@ -240,12 +240,12 @@ header .hl,header .hr{display:contents}
     <li><b>Bodovi:</b> svaka karta vrijedi 100 × combo (100, 200, 300…).</li>
     <li><b>Penal:</b> klik na otvorenu kartu koja ne ide na kartu dolje oduzima 100 bodova (bodovi u nivou ne mogu pasti ispod nule).</li>
     <li><b>Vrijeme:</b> kreće čim se nivo pojavi (dok su otvorena pravila ili postavke, stoji). Nivo 1 traje 1:50, a svaki sljedeći nivo 5 sekundi kraće (nivo 10 traje 1:05).</li>
-    <li>Igra se svih <b>10 nivoa</b>. Nivo završava kad ga očistiš, kad istekne vrijeme ili kad se špil potroši bez poteza. Bodovi koje skupiš ostaju i ideš na sljedeći nivo. Na kraju se sabere ukupan rezultat.</li>
+    <li>Igra se svih <b>10 nivoa</b>. Nivo završava kad ga očistiš, kad istekne vrijeme ili kad se špil potroši bez poteza. Bodovi koje skupiš ostaju i ideš na sljedeći nivo. Na kraju se sabere ukupan rezultat. Svaki nivo se može očistiti: karte se miješaju dok igra ne nađe bar jedan način.</li>
     <li><b>Multiplayer:</b> jedan igrač napravi sobu i dobije kod od 5 slova, ostali (do 4) unesu taj kod. Kad domaćin stisne Počni, svi igraju istih 10 nivoa s istim kartama. Na kraju svakog nivoa vidiš poredak i do kojeg je nivoa ko stigao, a na kraju konačni poredak.</li>
   <li><b>Pauza:</b> na kraju svakog nivoa možeš stisnuti <b>⏸ Pauza</b>. Igra se sačuva, a kad je sljedeći put otvoriš, na početnom ekranu stisni <b>Nastavi</b> i igraš dalje od sljedećeg nivoa s istim bodovima.</li>
   <li><b>Bonus za očišćen nivo:</b> 1000 + 200 za svaku kartu ostalu u špilu + 10 za svaku preostalu sekundu, pomnoženo s množiteljem nivoa: ×1 na nivou 1, ×1,25 na nivou 2… do ×3,25 na nivou 10.</li>
   </ul>
-  <p style="font-size:.75rem;opacity:.5">Verzija 3.0</p>
+  <p style="font-size:.75rem;opacity:.5">Verzija 3.1</p>
   <div class="acts"><button class="btn" id="btnCloseHelp">Jasno</button></div>
 </div></div>
 
@@ -376,17 +376,59 @@ let S, timerId = null, faceUpSeen = new Set(), MP = null;
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const r=rnd(i+1); [a[i],a[r]]=[a[r],a[i]]; } return a; }
 function newDeck(){ const d=[]; SUITS.forEach(([s,red])=>{ for(let r=1;r<=13;r++) d.push({r,s,red}); }); return shuffle(d); }
 
+// Can this deal be cleared? Tries the moves play() and draw() allow, skipping positions already seen.
+// Gives up (false) after SOLVE_STEPS positions. The limit counts steps, not time, so that every player in a room gets the same answer.
+const SOLVE_STEPS = 20000;
+function solvable(table, deck){
+  const n = table.length, rank = table.map(t => t.card.r), next = deck.map(c => c.r).reverse(), m = next.length;
+  const under = table.map(() => []), covered = table.map(t => t.cover.length), gone = table.map(() => false);
+  table.forEach((t,i) => t.cover.forEach(j => under[j].push(i)));
+  const near = (a, b) => { const d = Math.abs(a-b); return d === 1 || d === 12; };
+  const seen = new Set();
+  let steps = 0;
+  // mask: removed cards, w: card on the pile, b: bonus card (0 = none), c: combo up to BONUS_AT, s: cards taken from the stock
+  const search = (left, mask, w, b, c, s) => {
+    if (!left) return true;
+    if (b || s >= m) c = 0;   // the combo only matters while it can still open a bonus card
+    const key = (((mask*14 + w)*14 + b)*(BONUS_AT+1) + c)*(m+1) + s;
+    if (seen.has(key) || ++steps > SOLVE_STEPS) return false;
+    seen.add(key);
+    for (let i = 0; i < n; i++){
+      if (gone[i] || covered[i]) continue;
+      let w2 = w, b2 = b, s2 = s;
+      if (near(rank[i], w)) w2 = rank[i]; else if (b && near(rank[i], b)) b2 = rank[i]; else continue;
+      const c2 = Math.min(BONUS_AT, c+1);
+      if (c2 >= BONUS_AT && !b && s < m) b2 = next[s2++];
+      gone[i] = true; under[i].forEach(j => covered[j]--);
+      const ok = search(left-1, mask + 2**i, w2, b2, c2, s2);
+      gone[i] = false; under[i].forEach(j => covered[j]++);
+      if (ok) return true;
+    }
+    return s < m && search(left, mask, next[s], 0, 0, s+1);
+  };
+  return search(n, 0, next[0], 0, 0, 1);   // the first stock card opens the level
+}
+// Deal a level that can be cleared: keep the layout and reshuffle until the search finds a way through.
+function deal(level, forced){
+  for (;;){
+    const shapes = forced || layoutFor(level), table = [], boxes = shapes.map(norm);
+    shapes.forEach((sh, g) => sh.forEach(p => table.push({g, lx:p.x, ly:p.y, x:0, y:0, z:p.z, rot:p.rot||0, card:null, gone:false, cover:[]})));
+    table.forEach(a => table.forEach((b,j) => {
+      if (b.g === a.g && b.z > a.z && Math.abs(a.lx-b.lx) < 0.999 && Math.abs(a.ly-b.ly) < R-0.001) a.cover.push(j);
+    }));
+    for (let tries = 0; tries < 200; tries++){
+      const deck = newDeck();
+      table.forEach(t => { t.card = deck.pop(); });
+      if (solvable(table, deck)) return {table, boxes, deck};
+      if (forced && tries === 199) return {table, boxes, deck};
+    }
+  }
+}
+
 function startLevel(level, score, forced, wait){
   seeded = MP && MP.seed ? seededRng(MP.seed + ':' + level) : null;
-  const deck = newDeck();
-  const shapes = forced || layoutFor(level);
+  const {table, boxes, deck} = deal(level, forced);
   seeded = null;
-  const table = [];
-  const boxes = shapes.map(norm);
-  shapes.forEach((sh, g) => sh.forEach(p => table.push({g, lx:p.x, ly:p.y, x:0, y:0, z:p.z, rot:p.rot||0, card:deck.pop(), gone:false, cover:[]})));
-  table.forEach(a => table.forEach((b,j) => {
-    if (b.g === a.g && b.z > a.z && Math.abs(a.lx-b.lx) < 0.999 && Math.abs(a.ly-b.ly) < R-0.001) a.cover.push(j);
-  }));
   // every level starts with one open card
   S = {level, table, boxes, stock:deck, waste:[deck.pop()], score, levelStart:score, combo:0, maxCombo:0, penalty:0, misses:0,
        time:levelTime(level), timeLimit:levelTime(level), bonus:[], bonusOpen:false, over:false, started:false, w:1, h:1};
